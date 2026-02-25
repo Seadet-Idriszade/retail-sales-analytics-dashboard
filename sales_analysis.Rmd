@@ -1,0 +1,1302 @@
+---
+title: "Yekun Layihe"
+author: "Seadet Idriszade"
+date: "`r format(Sys.Date(), '%d - %b - %Y')`"
+encoding: "UTF-8"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    css: style.css
+lang : az
+---
+<script>
+   $(document).ready(function() {
+     $head = $('#header');
+     $head.prepend('<img src=\"https://www.aztu.edu.az/sub_site/assets/dist/img/logo-footerr.png\" style=\"float: right;width: 300px;\"/>')
+   });
+</script>
+  
+---
+> Setup
+
+```{r setup, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(ggplot2)
+library(lubridate)
+library(data.table)
+library(dplyr)
+library(plotly)
+library(readxl)
+library(xlsx)
+library(kableExtra)
+library(readr)
+library(DT)
+library(RMariaDB)
+library(DBI)
+library(stringi)
+library(stringr)
+library(writexl)
+library(scales)
+
+fp_final <- readRDS("C:/Users/USER/Desktop/R/fp_final.rds")
+```
+
+> Təhlilə hazırlıq mərhələsi
+
+```{r cleaning, results='asis', include=TRUE, echo=FALSE, message=FALSE, warning=FALSE, eval=TRUE}
+library(xfun)
+
+cat("#### <i class='fa fa-code'></i> R Skriptləri\n")
+
+embed_file("DA Yekun Layiha Cleaning.Rmd", text = "Ümumi təmizləmə və join")
+
+cat("<br>")
+
+embed_file("DA Yekun Layiha Cleaning 2.R", text = "Yekun təmizləmə prosesi")
+```
+
+> Kateqoriya və subkateqoriya bölgüsü
+
+```{r category, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, eval=FALSE}
+library(dplyr)
+library(stringr)
+library(data.table)
+
+pos_mapping <- data.frame(pos = unique(fp_final$pos))
+
+pos_mapping <- pos_mapping %>%
+  mutate(pos_temp = toupper(pos)) %>%
+  mutate(
+    category = case_when(
+      str_detect(pos_temp, "APTEK|KLINIK|HOSPITAL|MEDICAL|MEDICLUB|DOKTA|ALOE|ZEYTUN|ZAFARAN|FARM|BIOLOJI|MEMORIAL|MEDILAND|STIMUL|DIAGNOSTIKA|LABORATORIYA|SAGLAMLIQ|XESTXANA|XESTEXANA|MUALICEXANA|MUALICE|POLIKLINIKA|DOKTOR|EYNEK|OPTIKA|PHARMA|MEDSERVIS|ESTETIC|TIBB|TIBBI|EGE HOSPITAL|LEYLA MEDICAL|DENTAL|STOMATOLOG|DR\\.|STOMA|OKI|VITAL|OKSIGEN|ASTORIYA|SEHIYYE|FUNDA|MED|MERKEZ NEFTCILER|YENI GENCE|BAKI SAGLAMLIQ|XESTXANASI|VEFA ESTHETIC|DERMA CENTER|BAHAR OPTIK|DENTBERG|KOSMETOLOJI MERKEZI|DISPANSER|TALASSEMIYA MERKEZI|ULTRALAB GENCE|FERAH ECZACILIQ MEHSULLARININ SATISI|HELIOS|SEFA MDM MMC|BILLUR DENT MMC|DUNYA ESTETIK AZERBAYCAN|SAGLAM HEYAT|STOMOTOLOQ|SELENIUM|DOCTA MMC|STOMOTOLOYI XIDMET|OPTIK GALLERI 2|ESITME APARATLARININ SATISI|STOMOTOLOJI VASITELERIN SATIS NAGAZASI|APPRO LAB") ~ "Səhiyyə və Tibb",
+      str_detect(pos_temp, "BRAVO|ARAZ|OBA|BAZARSTORE|RAHAT|SPAR|NEPTUN|AL MARKET|BOLMART|BIZIM MARKET|GRANDMART|MEGASTORE|FAVORIT|AVROMART|WESTMAR|A PLUS|BIBOL|KINGSMART|EMINE|QAYALI|GRAND MARKET|SABAT|PORT BAKU BAZAR|KONTINENTAL") ~ "Şəbəkə Supermarketlər",
+      str_detect(pos_temp, "KONTAKT|IRSAD|SOLITON|BAKU ELECTRONICS|EVIM|EMBAWOOD|KELEBEK|BELLONA|ISTIQBAL|JYSK|IKEA|DECOR|DEKOR|MAISET|MEISET|ELEKTRON|MEBEL|QAB-QASIQ|QAB QASAQ|MADAME COCO|ENGLISH HOME|KARACA|TEFAL|YATAS|DOGTAS|DOSEK|BOSCH|HOFF|CASPER|LUMINARC|MODERNA|MEBELLARIM|KOSMOS|IDEA|VESTEL|SAMSUNG|LG|BEKO|ELDORADO|PHILIPS|SELHOME|OPTIMAL|SAATLI|SALOGLU|BAMBI YATAQ|ARZUM TEKSTIL|ECOHOME|EMBAVOOD|MADAM COCO|HESENOGLU|DOORS GALLERY|GORANBOY ELECTRONICS|MASAZIR ELECTRONICS|VILLEROY & BOCH|JUMBO|PASABAHCE CAPAYEV|CEHIZLIK ALEMI|YVES DELORME|SAXSI QABLAR EV|LUXURY LIFE INTERIORS|HOBBY LIFE|HOMELUX|ELITA HOME NIZAMI|ARTELIE SHOWROOM") ~ "Məişət və Elektronika",
+      str_detect(pos_temp, "INSAAT|TEMIR|XIRDAVAT|HILTI|STP|BOYA|KAFEL|METLAX|SANTEXNIKA|ELEKTRIK|DAM ORTUYU|BORU|HALAQA|AKKUMULYATOR|TIKINTI|LIDER TIKINTI|KERPIC|TAXTA|LAMINAT|FAB|MATERIALLARI|METAL|PLASTIK QAPI PENCERE ISTEHSALI|ARTEKO PARKET|QLASS HAUS MMC|MERMER ISTEHSALI|INDESIT EV ESYALARININ SATISI MERKEZI|QUM CINQIL ISTEHSALI|PLASTIK QAPI PENCERE MATERIALLAR SATIS|SUSE SEXI|MERMER SEXI VE SATISI|POLAT ERITME ZAVODU|QUM ATSEPT SATIS|SEMENT SATIS|BETON CEMENT ISTEHSALI|SUSE SATISI|QUM CINQIL KARYERI|PENCERE SEXI|DAM ORTUKLERININ SATISI|QAPI PENCERE SEXI|DAM ORTUKLERININ SATIS VE ISTEHSALI|YURD F MMC|SU FILTRLERININ SATIS|SUSE KESIMI SEXI|QAZAX SEMENT VE BETON ZAVODU|QAZ VE SU AVADANLIQLARININ PERAKENDE SATISI|BETON ZAVOD|ARMOZI SANTEXNIK MATERIALLAR|AZERTEXNOLAYN MMC|TOPDAN SATIS AJO STEEL MMC|BETON ISTEHSALI|DAM ORTUKLERININ SATIS MERKEZI|SABRAN BETON ZAVOD|NYUKOND|CASPIAN ENDEAVOUR|AVROPA QAPILARI SERGI SALON|KERALUX LTD") ~ "Təmir və İnşaat",
+      str_detect(pos_temp, "ZARA|LCW|LC WAIKIKI|WAIKIKI|BERSHKA|PULL AND BEAR|PULL & BEAR|GEYIM|RODRIGO|TERRANOVA|OKAIDI|MOTHERCARE|ALDO|FLO|DEFACTO|STRADIVARIUS|MANGO|MASSIMO DUTTI|OYSHO|CALZEDONIA|ZIPPY|PUMA|ADIDAS|REEBOK|ROMANTIC|MODA|UNITED SPORT|CELINE|BALLY|NEW YORKER|AYAQQABI|GO SPORT|CIVIL|JAKONDA|CINICI|EMPORIUM|PANDORA|RALPH LAUREN|JIMMY CHOO|ALBATROS|AVVA|BURBERRY KIDS|CAPTAIN SILVER|CARTIER|CHARLES AND KEITH|COLLEZIONE ITALIA|CORNELIANI|COURIR|DIESEL|EMPORIO ARMANI|GIORGIO ARMANI|GUCCI KIDS|GUESS BY MARCIANO|LA SENZA|SWAROVSKI6|SWAROVSKI|SWAROVSKI5|SWAROVSKI7|HUGO BOSS|TORY BURCH|BURSA KIDS|SUVARI|PREMIUM OUTLET|SKECHERS METROPARK|PINK ACCESSORIES|GIOVANE GENTILE|ROYAL COLLECTION|TEZENIS|G SHOCK|MARELLA PENNY BLACK|TIFFANY|YARGICI|MAX MARA|TIFFANY PBM|LUFIAN|NINE WEST|US POLO|US POLO ASSN|LA VIE EN ROSE|TOMMY LIFE|MOZAIK FASHION CLUB|AVENUE OUTLET|MARC BY MARC JACOBS|ORIGINAL MARINES|PINKSOF|HAPPY BABY|MARCO TOZZI|BRUNELLO CUCINELLI") ~ "Geyim və Moda",
+      str_detect(pos_temp, "KFC|MCDONALD|PIDEM|BURGER KING|STARBUCKS|RESTORAN|RESTAURANT|CAFE|KABAB|YEMAKXANA|DONER|PIZZA|PAPA JOHNS|PAPA JONES|ENTREE|CINNABON|LADUREE|SIMIT SARAY|BIG CHEF|PIZZA HUT|HARD ROCK|MADO|YEMEKXANA|RESTORANI|KAFE|DONERCI|KABAB|YEMAK|SIMIT|SIRNIYYAT|XONCA|DOLCE VITA|ALPINA|CASA|SKY COFEE|ASPEN|UNLU|MEMULATLAR|COURABIER|CAYLA|BALBADEM|TENDIR|GAZZELLI|SIROVARNYA|CAKE BAKE|HAPPY MOONS|APPETITIVE BAR|BAKE AND ROLL|COFFEE TIME|DINE HALL BURGER|PASIFICO LOUNGE|CHEF BOREK|SUSHI ROOM|HARBOUR|SCALINI PBT|MOVIDA|PAK DAD|DINEHALL|SAGI BAR|ASLANOGLU") ~ "Restoran və Kafe",
+      str_detect(pos_temp, "KOSMETIK|ATRIYYAT|ETRIYYAT|PARFUM|SABINA|IDEAL|YVES ROCHER|ADORE|L'OCCITANE|NOTE COSMETICS|PARFUMERIYA|ETIR|KIKO|GOLDEN ROSE|KIKO MILANO|EVS COSMETICS|HOMM LIFE AZERBAYCAN|ORGANIC BAKU|ORGANIC BAKU BAKSOVET|LA REINE|WOMEN SECRET|BELISSIMO GOZELLIK SALON|NEW STYLE|LAKMI|KEPROSHOP|AVON ORFLAME|LASER BEAUTY CENTER") ~ "Kosmetika və Baxım",
+      str_detect(pos_temp, "SOCAR|AZPETROL|LUKOIL|TOTAL|YDM|PETROL|TOYOTA|LEXUS|VOLKSWAGEN|AUTOHISSE|AVTO HISSA|AVTO EHTIYAT|TEKER|HYUNDAI|KIA|AVTOSERVIS|AVTO SERVIS|AZARTEXNOLAYN|YAQ|YAG|SERVIS|AVTODAYANACAQ|CONTINENTAL|TS MOTORS GENCE|AVTO|AVTOMOBIL|TRAKTOR EHTIYAT HISSELERI|MASIN AKSESUARLARININ TOPDAN PERAKENDE SATIS|TSMOTORS MICHELIN|GRANDMOTO|GOLDLINE|AVTOSET|BUGATTI") ~ "Nəqliyyat və Avto-servis",
+      str_detect(pos_temp, "AMBURAN|MALL|PLAZA|PORT BAKU|GLOBUS|ALI VE NINO|LIBRAFF|OYUNCAQ|PANDA KIDS|KITAB|DEFTERXANA|OFIS|MUSIC GALLERY|AZARXALCA|MAKTABLI|KINO|CINEMA|SPORT CAFE|HEDIYYE|OYUN|KITABXANA|OFFISAYT|IDMAN|FITNESS|FITNASS|HOTEL|FAIRMONT|FOUR SEASONS|HAPPY LAND|GOLF AKADEMIYASI|BOULINQ|HAPPYLAND|JOY TOYS|REBUS|DEFENDO ECEMI|DEFENDO NEFTCILER|DEFENDO|ENTERTAINER|PREMIUM L|VOLKSGYM|JUST FOR FIT") ~ "Hobbi, İdman və Əyləncə",
+      str_detect(pos_temp, "KIOSK|TAYQA|PEYNIR|SEYIDOGLU|SULTAN MARKET|UC ALMA|UCUZ MARKET|MAGAZA|MARKET|MAGASASI|BAQQAL|ERZAQ|TICARET|STORE|MAHALLE|MIX|ANBAR|YENI MARKET|SIZIN MARKET|UCUZLUQ|BARAKAT|ET VE SUD|PEYNIRCI|SIQARET SATIS|KOLBASA SEXI|QENNADI MEHSUL ISTEHSALI|SEBA|SEBA ET SUD MEHSULLARI DUKANI|SAF SU MMC|PREMIUM|3 QARDAS 5+|16|SUMQAYIT BAXCALI|DOSTMART|YOL MARKET") ~ "Yerli/Kiçik Marketlər",
+      TRUE ~ "Digər"
+    ),
+    subcategory = case_when(
+      category == "Səhiyyə və Tibb" & str_detect(pos_temp, "APTEK|ALOE|DOKTA|ZEYTUN|ZAFARAN|FARM|PHARMA|ECZACILIQ|FERAH ECZACILIQ MEHSULLARININ SATISI |ESITME APARATLARININ SATISI|SELENIUM|DOCTA MMC") ~ "Aptek",
+      category == "Səhiyyə və Tibb" & str_detect(pos_temp, "KLINIK|HOSPITAL|MUALICEXANA|MUALICE|MEDICAL|MEDICLUB|SAGLAMLIQ|LABORATORIYA|MEMORIAL|MEDILAND|STIMUL|XESTXANA|XESTEXANA|POLIKLINIKA|MEDSERVIS|ESTETIC|TIBB|TIBBI|EGE HOSPITAL|LEYLA MEDICAL|DIAGNOSTIKA|OKI|VITAL|OKSIGEN|ASTORIYA|SEHIYYE|FUNDA|MED|MERKEZ NEFTCILER|YENI GENCE|BAKI SAGLAMLIQ|XESTXANASI|VEFA ESTHETIC|DERMA CENTER|KOSMETOLOJI MERKEZI|DISPANSER|TALASSEMIYA MERKEZI|ULTRALAB GENCE|HELIOS|DUNYA ESTETIK AZERBAYCAN|SAGLAM HEYAT|SEFA MDM MMC|APPRO LAB") ~ "Klinika/Xəstəxana",
+      category == "Səhiyyə və Tibb" & str_detect(pos_temp, "EYNEK|OPTIKA|BAHAR OPTIK|OPTIK GALLERI 2") ~ "Optika",
+      category == "Səhiyyə və Tibb" & str_detect(pos_temp, "DENTAL|STOMATOLOG|DR\\.|STOMA|DENTBERG|BILLUR DENT MMC|STOMOTOLOJI VASITELERIN SATIS NAGAZASI |STOMOTOLOQ|STOMOTOLOYI XIDMET") ~ "Stomatologiya",
+      
+      category == "Şəbəkə Supermarketlər" & str_detect(pos_temp, "BRAVO") ~ "Bravo",
+      category == "Şəbəkə Supermarketlər" & str_detect(pos_temp, "ARAZ") ~ "Araz",
+      category == "Şəbəkə Supermarketlər" & str_detect(pos_temp, "OBA") ~ "Oba",
+      category == "Şəbəkə Supermarketlər" & str_detect(pos_temp, "BAZARSTORE") ~ "Bazarstore",
+      category == "Şəbəkə Supermarketlər" & str_detect(pos_temp, "RAHAT") ~ "Rahat",
+      category == "Şəbəkə Supermarketlər" & str_detect(pos_temp, "AL MARKET") ~ "Al Market",
+      category == "Şəbəkə Supermarketlər" & str_detect(pos_temp, "BIZIM") ~ "Bizim Market",
+      
+      category == "Məişət və Elektronika" & str_detect(pos_temp, "KONTAKT|IRSAD|SOLITON|BAKU ELECTRONICS|VESTEL|SAMSUNG|LG|BEKO|ELDORADO|PHILIPS|OPTIMAL|MAISET|MEISET|BOSCH|HOFF|ELEKTRON|GORANBOY ELECTRONICS|MASAZIR ELECTRONICS|VILLEROY & BOCH") ~ "Elektronika/Texnika",
+      category == "Məişət və Elektronika" & str_detect(pos_temp, "EMBAWOOD|KELEBEK|BELLONA|ISTIQBAL|MEBEL|SALOGLU|BAMBI|JYSK|IKEA|YATAS|DOGTAS|DOSEK|MEBELLARIM|KOSMOS|IDEA  |SAATLI|SALOGLU|BAMBI YATAQ|EMBAVOOD|HESENOGLU|DOORS GALLERY") ~ "Mebel",
+      category == "Məişət və Elektronika" & str_detect(pos_temp, "MADAME COCO|ENGLISH HOME|KARACA|TEFAL|EVIM|DECOR|DEKOR|QAB-QASIQ|QAB QASAQ|SELHOME|CASPER|LUMINARC| ARZUM TEKSTIL|ECOHOME|MODERNA |MADAM COCO |JUMBO|PASABAHCE CAPAYEV|CEHIZLIK ALEMI|YVES DELORME|SAXSI QABLAR EV|LUXURY LIFE INTERIORS|HOBBY LIFE|HOMELUX|ELITA HOME NIZAMI|ARTELIE SHOWROOM") ~ "Ev və Dekor",
+      category == "Təmir və İnşaat" & str_detect(pos_temp, "BOYA|PAINT|FAB") ~ "Boya",
+      category == "Təmir və İnşaat" & str_detect(pos_temp, "SANTEXNIKA|ELEKTRIK|BORU|HILTI|QAZ|SU |ARMOZI SANTEXNIK MATERIALLAR|AZERTEXNOLAYN MMC|TOPDAN SATIS AJO STEEL MMC|QAZ VE SU AVADANLIQLARININ PERAKENDE SATISI|SU FILTRLERININ SATIS|AKKUMULYATOR") ~ "Santexnika və Elektrik",
+      category == "Təmir Gateqoriyası" & str_detect(pos_temp, "QAPI|PENCERE|DOOR|WINDOW|STP|QLASS|PLASTIK QAPI PENCERE MATERIALLAR SATIS|SUSE SEXI|QLASS HAUS MMC|SUSE SATISI|PENCERE SEXI|QAPI PENCERE SEXI |SUSE KESIMI SEXI|PLASTIK QAPI PENCERE ISTEHSALI|ARTEKO PARKET|CASPIAN ENDEAVOUR|AVROPA QAPILARI SERGI SALON|KERALUX LTD") ~ "Qapı və Pəncərə",
+      category == "Təmir və İnşaat" & str_detect(pos_temp, "MERMER|STONE|TIKINTI|ZAVOD|SEMENT|BETON|KARYER|TAXTA|LAMINAT|KAFEL|METLAX|INSAAT|TEMIR|XIRDAVAT|HILTI|STP|DAM ORTUYU|BORU|HALAQA|TIKINTI|LIDER TIKINTI|KERPIC|TAXTA|LAMINAT|MATERIALLARI|METAL|MERMER ISTEHSALI|INDESIT EV ESYALARININ SATISI MERKEZI|QUM CINQIL ISTEHSALI |MERMER SEXI VE SATISI|POLAT ERITME ZAVODU|QUM ATSEPT SATIS|SEMENT SATIS|BETON CEMENT ISTEHSALI|QUM CINQIL KARYERI|DAM ORTUKLERININ SATISI|DAM ORTUKLERININ SATIS VE ISTEHSALI|YURD F MMC|BETON ISTEHSALI|DAM ORTUKLERININ SATIS MERKEZI|SABRAN BETON ZAVOD|NYUKOND|QAZAX SEMENT VE BETON ZAVODU|BETON ZAVOD") ~ "İnşaat Materialları",
+      
+      category == "Geyim və Moda" & str_detect(pos_temp, "AYAQQABI|FLO|ALDO|SHOES|SKECHERS|AYAQQABI|GO SPORT |SKECHERS METROPARK") ~ "Ayaqqabı",
+      category == "Geyim və Moda" & str_detect(pos_temp, "KIDS|WAIKIKI|LCW|LC WAIKIKI|CIVIL||OKAIDI|MOTHERCARE|BABY|UŞAQ|ZIPPY |GUCCI KIDS|BURSA KIDS|HAPPY BABY") ~ "Uşaq Geyimi",
+      category == "Geyim və Moda" & str_detect(pos_temp, "PANDORA|SWAROVSKI||CAPTAIN SILVER|CARTIER|TIFFANY|GOLD|SILVER|ZERGAR|SWAROVSKI6|SWAROVSKI|SWAROVSKI5|SWAROVSKI7|PINK ACCESSORIES|G SHOCK") ~ "Zərgərlik və Aksesuar",
+      category == "Geyim və Moda" & str_detect(pos_temp, "SPORT|PUMA|ADIDAS|REEBOK|NIKE|UNITED SPORT") ~ "İdman Geyimi",
+      category == "Geyim və Moda" & str_detect(pos_temp, "ZARA|BERSHKA|PULL|MANGO|MASSIMO|OYSHO|DEFACTO|STRADIVARIUS|PULL AND BEAR|PULL & BEAR|GEYIM|RODRIGO|TERRANOVA|MASSIMO DUTTI|CALZEDONIA|ROMANTIC|MODA|CELINE |BALLY|NEW YORKER|CINICI|EMPORIUM|RALPH LAUREN|JIMMY CHOO|ALBATROS|AVVA|CHARLES AND KEITH|COLLEZIONE ITALIA|CORNELIANI|COURIR|DIESEL|EMPORIO ARMANI|GIORGIO ARMANI|GUESS BY MARCIANO|LA SENZA|HUGO BOSS|TORY BURCH|SUVARI|PREMIUM OUTLET|GIOVANE GENTILE|ROYAL COLLECTION|TEZENIS|MARELLA PENNY BLACK|YARGICI|MAX MARA|TIFFANY PBM|LUFIAN|NINE WEST|US POLO|US POLO ASSN|LA VIE EN ROSE|TOMMY LIFE|MOZAIK FASHION CLUB|AVENUE OUTLET|MARC BY MARC JACOBS|ORIGINAL MARINES|PINKSOF|MARCO TOZZI|BRUNELLO CUCINELLI") ~ "Brend Geyim",
+
+      category == "Restoran və Kafe" & str_detect(pos_temp, "KFC|MCDONALD|BURGER KING|PIDEM|PIZZA HUT|PAPA JOHNS |DONER|PIZZA|PAPA JOHNS|PAPA JONES|BIG CHEF|PIZZA HUT|HARD ROCK") ~ "Fast Food",
+      category == "Restoran və Kafe" & str_detect(pos_temp, "STARBUCKS|ENTREE|CINNABON|LADUREE|COFFEE|SKY COFEE|ASLANOGLU|RESTORAN|RESTAURANT|CAFE|KABAB|YEMAKXANA |MADO|YEMEKXANA|RESTORANI|KAFE|DONERCI|KABAB|YEMAK|DOLCE VITA|ALPINA|CASA|GAZZELLI|SIROVARNYA|HAPPY MOONS|APPETITIVE BAR|COFFEE TIME|DINE HALL BURGER|PASIFICO LOUNGE|CHEF BOREK|SUSHI ROOM|HARBOUR|SCALINI PBT|MOVIDA|PAK DAD|DINEHALL|SAGI BAR") ~ "Restoran",
+      category == "Restoran və Kafe" & str_detect(pos_temp, "SIRNIYYAT|XONCA|DOLCE VITA|ALPINA|CAKE BAKE |SIMIT SARAY|SIMIT|ASPEN|UNLU|MEMULATLAR|COURABIER|CAYLA|BALBADEM|TENDIR|BAKE AND ROLL") ~ "Şirniyyat evi",
+
+      category == "Kosmetika və Baxım" & str_detect(pos_temp, "PARFUM|ETIR|ETRIYYAT|ATRIYYAT|SABINA|IDEAL|ADORE |PARFUMERIYA") ~ "Parfümeriya",
+      category == "Kosmetika və Baxım" & str_detect(pos_temp, "SALON|CENTER|BEAUTY|STYLE|STIL|LASER|GOZELLIK BELISSIMO GOZELLIK SALON|NEW STYLE|LASER BEAUTY CENTER") ~ "Gözəllik Salonu",
+      category == "Kosmetika və Baxım" & str_detect(pos_temp, "KOSMETIK|LAKMI|ORGANIC|WOMEN SECRET|YVES ROCHER|L'OCCITANE|NOTE COSMETICS|KIKO|GOLDEN ROSE|KIKO MILANO|EVS COSMETICS|HOMM LIFE AZERBAYCAN|ORGANIC BAKU|ORGANIC BAKU BAKSOVET|LA REINE|WOMEN SECRET|LAKMI|KEPROSHOP|AVON ORFLAME") ~ "Kosmetika Mağazası",
+      
+      category == "Nəqliyyat və Avto-servis" & str_detect(pos_temp, "SOCAR|AZPETROL|LUKOIL|TOTAL|YDM|PETROL") ~ "Yanacaqdoldurma (YDM)",
+      category == "Nəqliyyat və Avto-servis" & str_detect(pos_temp, "TOYOTA|LEXUS|VOLKSWAGEN|HYUNDAI|KIA|SALON|BUGATTI") ~ "Avtosalon",
+      category == "Nəqliyyat və Avto-servis" & str_detect(pos_temp, "SERVIS|AVTOSERVIS|TEKER|YAG|YAQ|EHTIYAT|AVTOSET|AUTOHISSE|AVTO HISSA|AVTO EHTIYAT|AVTO SERVIS|YAQ|YAG|SERVIS|AVTODAYANACAQ|CONTINENTAL|TS MOTORS GENCE|AVTO|AVTOMOBIL|TRAKTOR EHTIYAT HISSELERI|MASIN AKSESUARLARININ TOPDAN PERAKENDE SATIS|TSMOTORS MICHELIN|GRANDMOTO|GOLDLINE") ~ "Avto-Servis/Hissə",
+
+      category == "Hobbi, İdman və Əyləncə" & str_detect(pos_temp, "ALI VE NINO|LIBRAFF|KITAB|DEFTERXANA|OFIS|MAKTABLI|OFFISAYT |GLOBUS|REBUS|KITAB|DEFTERXANA|OFIS|MUSIC GALLERY|AZARXALCA|HEDIYYE|KITABXANA|JOY TOYS|DEFENDO ECEMI|DEFENDO NEFTCILER|DEFENDO|ENTERTAINER|PREMIUM L") ~ "Kitab və Ofis",
+      category == "Hobbi, İdman və Əyləncə" & str_detect(pos_temp, "FITNESS|FITNASS|GYM|IDMAN|UNITED SPORT|ADIDAS|PUMA|REEBOK|VOLKSGYM|JUST FOR FIT|SPORT CAFE|GOLF AKADEMIYASI|") ~ "İdman və Fitnes",
+      category == "Hobbi, İdman və Əyləncə" & str_detect(pos_temp, "KINO|CINEMA|HAPPY LAND|HAPPYLAND|BOULINQ|OYUN|OYUNCAQ|PANDA KIDS") ~ "Əyləncə",
+      category == "Hobbi, İdman və Əyləncə" & str_detect(pos_temp, "HOTEL|FAIRMONT|FOUR SEASONS|AMBURAN |MALL|PLAZA|PORT BAKU") ~ "Hotel və İstirahət",
+      
+      category == "Yerli/Kiçik Marketlər" & str_detect(pos_temp, "KIOSK") ~ "Kiosk/Köşk",
+      category == "Yerli/Kiçik Marketlər" & str_detect(pos_temp, "ET|SUD|PEYNIR|PENDIR|KOLBASA|SEBA") ~ "Ət və Süd Məhsulları",
+      category == "Yerli/Kiçik Marketlər" & str_detect(pos_temp, "SIQARET|TAYQA|TUTUN") ~ "Tütün və Siqaret",
+      category == "Yerli/Kiçik Marketlər" & str_detect(pos_temp, "BAQQAL|MAHALLE|MEHELLE") ~ "Məhəllə Marketi",
+      category == "Yerli/Kiçik Marketlər" & str_detect(pos_temp, "UC ALMA|UCUZ MARKET|UCUZLUQ|SULTAN MARKET|MAGAZA|YOL MARKET") ~ "Kiçik Marketlər",
+      
+      TRUE ~ "Digər"
+    )
+  ) %>%
+  mutate(subcategory = ifelse(subcategory == category & category != "Digər", 
+                              paste0("Digər (", category, ")"), subcategory)) %>%
+  select(pos, category, subcategory)
+
+if("category" %in% names(fp_final)) fp_final <- fp_final %>% select(-category)
+if("subcategory" %in% names(fp_final)) fp_final <- fp_final %>% select(-subcategory)
+
+fp_final <- fp_final %>%
+  left_join(pos_mapping, by = "pos")
+```
+
+> Region bölgüsü
+
+```{r region, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, eval=FALSE}
+library(data.table)
+library(dplyr)
+library(stringr)
+setDT(fp_final) 
+
+if ("region" %in% names(fp_final)) fp_final[, region := NULL]
+fp_final[, region := case_when(
+  
+  # --- BAKI MƏRKƏZ---
+  str_detect(pos, "BAKI|28 MAY|S VURGUN|SEBAIL|BULBUL 18|SAHIL|TARGOVI|PORT BAKU|DENIZ MALL|28 MALL|AF MALL|PARK BULVAR|ZEFIR MALL|FONTANLAR|STATISTIKA|MERKEZ|ABU ARENA|FEVVARE|R BEHBUDOV") 
+  ~ "Bakı (Mərkəz)",
+
+  # --- BAKI YASAMAL VƏ NƏSİMİ ---
+  str_detect(pos, "YASAMAL|ELMLER|INSAATCILAR|20 YANVAR|ECEMI|SH QURBANOV|NESIMI|SAMAXINKA|TBLISI|TIFLIS|TBILISI|QELEBE|S MEHDIYEV|SERIFZADE|ZAHID XELILOV|SALAMZADE") 
+  ~ "Yasamal/Nəsimi",
+
+  # --- BAKI NƏRİMANOV ---
+  str_detect(pos, "NERIMANOV|CEYHUN HACIBEYLI|MONTIN|GENCLIK|AYNA SULTANOVA|METRO PARK|METROPARK|ATATURK|FETELI XAN XOYSKI|N YUSIFBEYLI|MIRELI QASQAY|INQLAB|TEBRIZ") 
+  ~ "Nərimanov",
+
+  # --- BAKI BİNƏQƏDİ ---
+  str_detect(pos, "BINEQEDI|AZADLIQ|DERNEGUL|RESULZADE|C XENDAN|4-CU MIKRORAYON|MKR") 
+  ~ "Binəqədi",
+
+  # --- BAKI NİZAMİ VƏ XƏTAİ ---
+  str_detect(pos, "XETAI|AHMEDLI|EHMEDLI|GUNESLI|YENI GUNASHLI|NIZAMI|XALQLAR|QARA QARAYEV|NEFTCILER|HEZI ASLANOV|BABEK|NOBEL|KHATAI|COBANZADE|8-CI KM|8 KM") 
+  ~ "Nizami/Xətai",
+
+  # --- BAKI SABUNÇU VƏ SURAXANI ---
+  str_detect(pos, "SABUNCU|BAKIXANOV|BAKHIKHANOV|RAZIN|QARACUXUR|SURAXANI|EMIRCAN|KOROGLU|NZS|NARGILE|ZABRAT|KURDEXANI") 
+  ~ "Sabunçu/Suraxanı",
+
+  # --- BAKI QƏSƏBƏLƏR / BAĞLAR ---
+  str_detect(pos, "MERDEKAN|QARADAG|SEA BREEZE|SHUVALAN|SHUVELAN|SUVELAN|BUZOVNA|BILGEH|BINE|HOVSAN|QALA|ZIRE|LOKBATAN|BAYIL|ARTYOM|PUTA|PIRSAGI|BALAXANI|RAMANA|MASTAGA|KESLE|BADAMDAR|BAKSOVET|20 SAHE|20-CI SAHE|SAGAN|TURKAN|MEHEMMEDI") 
+  ~ "Qəsəbələr/Bağlar",
+  
+  # --- ABŞERON ---
+  str_detect(pos, "XIRDALAN|MASAZIR|SARAY|MEHDIABAD|HOKMELI|ABSERON|SULUTEPE|NOVXANI|ZAQULBA|QOBU|FATMAYI|LEHIS") 
+  ~ "Abşeron (Xırdalan/Masazır)",
+
+  # --- SUMQAYIT  ---
+  str_detect(pos, "SUMQAYIT|SUMGAYIT|NASOSNU") 
+  ~ "Sumqayıt",
+  
+  # --- REGİONLAR: QƏRB ---
+  str_detect(pos, "GENCE|GANJA|GENJE|GANCA|GANJA MALL|SEMKIR|SHAMKIR|TOVUZ|QAZAX|AGSTAFA|GORANBOY|GOYGOL|NAFTALAN|GEDEBEY|TERTER|TETRER") 
+  ~ "Qərb Regionu",
+  
+  # --- REGİONLAR: ŞİMAL ---
+  str_detect(pos, "QUBA|QUSAR|XACMAZ|XUDAT|SIYEZEN|SHABRAN|SABRAN|YALAMA") 
+  ~ "Şimal Regionu",
+  
+  # --- REGİONLAR: CƏNUB ---
+  str_detect(pos, "LENKERAN|MASALLI|CELILABAD|ASTARA|LERIK|YARDIMLI|GOYTEPE") 
+  ~ "Cənub Regionu",
+  
+  # --- REGİONLAR: MƏRKƏZ VƏ ARAN ---
+  str_detect(pos, "MINGECEVIR|MNGECEVIR|GOYCAY|AGDASH|AGDAS|BERDE|YEVLAX|SHAMAXI|QEBELE|ISMAYILLI|SABIRABAD|SALYAN|SEKI|IMISLI|UCAR|KURDEMIR|AGSU|BEYLEQAN|BILESUVAR|FUZULI|HACIQABUL|NEFTCALA|OGUZ|QAX|SAATLI|SAMAXI|ZAQATALA|ZERDAB|XOCAVEND|AGDAM|MEREZE|HADRUT|SIRVAN|AGCABEDI|BALAKEN") 
+  ~ "Mərkəzi Rayonlar",
+
+  TRUE ~ "Digər"
+)]
+```
+
+> Həftə günlərinin əlavə edilməsi
+
+```{r weekday, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, eval=FALSE}
+weekday <- c("Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə", "Bazar")
+fp_final[, weekday_name := weekday[as.numeric(format(rec_date, "%u"))]]
+```
+
+> Məhsul növünün əlavə edilməsi
+
+```{r product_type, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, eval = FALSE}
+library(data.table)
+library(stringi)
+library(ggplot2)
+library(scales)
+library(gridExtra)
+library(patchwork)
+erzaq_regex <- "(ERZAQ|[ƏE]RZAQ|PORTA[GĞ]AL|K[İI]V[İI]|PESOK|SABAL[İI]D|KOK|GOY[EƏ]RT[İI]|YER F[İI]ST[İI][ĞG][İI]|P[İI]ND[İI]R|S[ÜU]D|QAT[İI]Q|XAMA|K[EƏ]SM[İI]K|QAYMAQ|YA[ĞG]|D[ÜU]Y[ÜU]|MAKARON|UN|S[EƏ]K[EƏ]R|DUZ|YUMURTA|[EƏ]T|TOYUQ|KOLBASA|SOS[İI]S|MEYV[EƏ]|ALMA|BANAN|L[İI]MON|POM[İI]DOR|X[İI]YAR|KARTOF|KARTOP|SO[ĞG]AN|ÇAY|CAY|Q[EƏ]HV[EƏ]|KOFE|SU|KOLA|COLA|P[EƏ]PS[İI]|FANTA|S[İI]RN[İI]YYAT|ŞOKOLAD|KONFET|PECENYE|VAFL[İI]|M[İI]LLA|ULKER|MOCUZE|COR[EƏ]K|BULKA|ŞƏKƏR|BINE|SEBA|SƏBA|FİLE|FILE|MANDARIN|GİLƏZİ|GILEZI|XURMA|SARIMSAQ|MENYU|MAC|MENU|BADIMCAN|KƏLƏM|BİBER|KABAK|QOVUN|QARPIZ|HEYVA|ƏRIK|ALÇA|GILAS|ŞƏFTƏLİ|ƏNCİR|NAR|ÜZÜM|ANANAS|AVOKADO|QREYFURT|PORTAKAL|APELSİN|KƏRƏ|GAUDA|MOZZARELLA|TİLSİT|FETA|YOQURT|KƏFİR|AYRAN|ÇİYƏLƏK|QARAĞAT|MORUQ|SERVELAT|PAXLAVA|ŞƏKƏRBURA|NESCAFE|MACCOFE|TORABIKA|3İN1|BERQA|EARL GREY|FINDIQ|BADAM|QOZ|FISTIK|NUTELLA|MAYONEZ|KETÇUP|TOMAT|ADJİKA|ÇİZBURGER)"
+
+fp_final[, product_type := fcase(
+  stri_detect_regex(product_name, erzaq_regex, case_insensitive = TRUE), "ƏRZAQ",
+  default = "QEYRİ-ƏRZAQ")]
+```
+
+
+# **DESKRİPTİV TƏHLİL**
+
+## Statistik Xülasə
+
+```{r statistik_xulase, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(data.table)
+
+gostericiler <- c(
+  "Sətir sayı"                = format(nrow(fp_final), big.mark = ","),
+  "Sütun sayı"                = format(ncol(fp_final), big.mark = ","),
+  "Unikal satış nöqtəsi"      = format(uniqueN(fp_final$pos), big.mark = ","),
+  "Unikal məhsul sayı"        = format(uniqueN(fp_final$product_name), big.mark = ","),
+  "Unikal kateqoriya sayı"    = format(uniqueN(fp_final$category), big.mark = ","),
+  "Unikal subkateqoriya sayı" = format(uniqueN(fp_final$subcategory), big.mark = ","),
+  "Unikal region sayı"        = format(uniqueN(fp_final$region), big.mark = ","),
+  "Başlanğıc tarixi"          = format(min(fp_final$rec_date, na.rm=T), "%d %B %Y"),
+  "Son tarixi"                = format(max(fp_final$rec_date, na.rm=T), "%d %B %Y"),
+  "Ümumi satış miqdarı"       = format(round(sum(fp_final$qnt, na.rm=T)), big.mark = ","),
+  "Ümumi gəlir"               = format(round(sum(fp_final$revenue, na.rm=T)), big.mark = ",")
+)
+knitr::kable(stack(gostericiler)[2:1], col.names = c("Parametr", "Dəyər"))
+
+summary(fp_final)
+
+receipt_summary <- fp_final[, .(total_rev = sum(revenue), total_prf = sum(profit, na.rm = TRUE)), by = rec_id]
+id_rev <- receipt_summary[which.max(total_rev), rec_id]
+id_prf <- receipt_summary[which.max(total_prf), rec_id]
+setkey(fp_final, rec_id)
+
+top_receipts <- rbind(
+  data.table(Qeyd = "TOP GƏLİR", fp_final[.(id_rev)]),
+  data.table(Qeyd = "TOP PROFİT", fp_final[.(id_prf)]))
+maliyya_sutunlari <- c("revenue", "profit", "unit_price")
+top_receipts[, (maliyya_sutunlari) := lapply(.SD, round, 2), .SDcols = maliyya_sutunlari]
+if("profit_margin" %in% names(top_receipts)) {
+  top_receipts[, profit_margin := round(profit_margin, 2)]}
+datatable(top_receipts)
+```
+
+**ŞƏRH:** Təhlil edilən **`r format(min(fp_final$rec_date, na.rm = T), "%d %B %Y")`** və **`r format(max(fp_final$rec_date, na.rm = T), "%d %B %Y")`** tarixləri arasındakı dövrü əhatə edən verilənlər bazası toplam **`r format(nrow(fp_final), big.mark = ",")`** sətirlik nəhəng bir əməliyyat həcminə malikdir. Bu müddət ərzində **`r uniqueN(fp_final$region)`** fərqli regionda yerləşən **`r uniqueN(fp_final$pos)`** fərqli satış nöqtəsi vasitəsilə ümumilikdə **`r format(round(sum(fp_final$revenue, na.rm = T)), big.mark = ",")` AZN** gəlir əldə edilmişdir. Şəbəkə daxilində **`r uniqueN(fp_final$category)`** kateqoriya üzrə **`r uniqueN(fp_final$product_name)`** çeşiddə məhsulun dövriyyəsi təmin olunmuş, rekord göstərici olaraq tək bir qəbzdə **`r format(round(receipt_summary[rec_id == id_rev, total_rev]), big.mark = ",")` AZN** gəlir qeydə alınmışdır. Mənfəətlilik baxımından ən səmərəli əməliyyat isə bir səbətdə şirkətə **`r format(round(receipt_summary[rec_id == id_prf, total_prf]), big.mark = ",")` AZN** xalis gəlir qazandıraraq biznesin yüksək marja ilə işləmə qabiliyyətini ortaya qoymuşdur. Aparılan ümumi analizlər göstərir ki, kəmiyyət və məbləğ göstəriciləri arasındakı bu miqyaslı fərqlər həm pərakəndə, həm də irihəcmli satış trendlərinin eyni bazada cəmləşdiyini təsdiqləyir.
+
+## Tarix üzrə analiz (ay, həftə, gün)
+
+```{r tarixler, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(ggplot2)
+library(data.table)
+library(scales)
+
+corp_theme <- theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold", size = 13, color = "#2c3e50"),
+    panel.grid.minor = element_blank(),
+    axis.title = element_text(size = 9, face = "italic"),
+    plot.margin = margin(t = 10, r = 10, b = 10, l = 10))
+
+fp_final[, ay := fifelse(rec_date <= "2024-04-30", "Aprel", "May")]
+p1_data <- fp_final[rec_date >= "2024-04-19" & rec_date <= "2024-05-31", 
+                    .(gelir = sum(revenue, na.rm = TRUE)), by = ay]
+p1_data[, ay := factor(ay, levels = c("Aprel", "May"))]
+
+p1 <- ggplot(p1_data, aes(x = ay, y = gelir, fill = ay)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = paste0(round(gelir/1e6, 1), "M")), 
+            vjust = -0.5, size = 3.5, fontface = "bold") +
+  scale_fill_manual(values = c("#7f8c8d", "#34495e")) +
+  scale_y_continuous(labels = label_number(suffix = " M", scale = 1e-6), 
+                     expand = expansion(mult = c(0, 0.15))) + 
+  corp_theme +
+  labs(title = "Aylıq ümumi gəlir", x = NULL, y = "Gəlir (Mln ₼)")
+
+p2_data <- fp_final[, .(gelir = sum(revenue, na.rm = TRUE)), by = weekday_name]
+p2_data[, weekday_name := factor(weekday_name, 
+                                 levels = c("Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", 
+                                            "Cümə axşamı", "Cümə", "Şənbə", "Bazar"))]
+
+p2 <- ggplot(p2_data, aes(x = weekday_name, y = gelir)) +
+  geom_col(fill = "#27ae60", width = 0.7) +
+  geom_text(aes(label = paste0(round(gelir/1e6, 1), "M")), 
+            vjust = -0.5, size = 3) +
+  scale_y_continuous(labels = label_number(suffix = " M", scale = 1e-6), 
+                     expand = expansion(mult = c(0, 0.15))) + 
+  corp_theme +
+  labs(title = "Həftəlik satış həcmi", x = NULL, y = "Gəlir (Mln ₼)") +
+  theme(axis.text.x = element_text(angle = 35, hjust = 1))
+
+p3_data <- fp_final[rec_date >= "2024-04-19" & rec_date <= "2024-05-31", 
+                    .(gelir = sum(revenue, na.rm = TRUE)), by = rec_date]
+special_dates <- p3_data[rec_date %in% as.Date(c("2024-04-19", "2024-05-27"))]
+
+p3 <- ggplot(p3_data, aes(x = rec_date, y = gelir, group = 1)) +
+  geom_area(fill = "#3498db", alpha = 0.1) +
+  geom_line(color = "#3498db", linewidth = 1) +
+  geom_text(aes(label = paste0(round(gelir/1e6, 2), "M")), 
+            angle = 90, vjust = 0.5, hjust = -0.3, size = 3, fontface = "bold", color = "#2c3e50") +
+  scale_y_continuous(labels = label_number(suffix = " M", scale = 1e-6),
+                     expand = expansion(mult = c(0, 0.4))) + 
+  scale_x_date(date_labels = "%d %b", 
+               date_breaks = "1 day", 
+               limits = as.Date(c("2024-04-19", "2024-05-31")),
+               expand = expansion(mult = c(0.02, 0.02))) + 
+  corp_theme +
+  labs(title = "Günlər üzrə gəlir dinamikası", x = "Tarix", y = "Gəlir (Mln ₼)") +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)) +
+  
+  coord_cartesian(clip = "off")
+p1
+p2
+p3
+```
+
+**ŞƏRH:** **`r format(min(p3_data$rec_date), "%d %B")`** və **`r format(max(p3_data$rec_date), "%d %B")`** tarixləri arasında kassamıza ümumilikdə **`r format(round(sum(p1_data$gelir)), big.mark = ",")` AZN** pul daxil olub. Əsas diqqətçəkən məqam Apreldə cəmi 12 gün işləməyimizə baxmayaraq **`r round(p1_data[ay == "Aprel", gelir]/1e6, 1)` Mln AZN** qazanmışıq, amma bütün May ayı ərzində bu rəqəm bir az da azalaraq **`r round(p1_data[ay == "May", gelir]/1e6, 1)` Mln AZN** olub. Həftəlik bölgüdə isə Cümə günü **`r round(p2_data[weekday_name == "Cümə", gelir]/1e6, 1)` Mln AZN** gəlirlə bütün günləri qabaqlayaraq əsl "pik" nöqtəsi olub. Hətta Cümə günü qazandığımız pul, həftənin ən zəif günü olan Cümə axşamından **`r round(p2_data[weekday_name == "Cümə axşamı", gelir]/1e6, 1)` Mln AZN** tam **`r round(p2_data[weekday_name == "Cümə", gelir] / p2_data[weekday_name == "Cümə axşamı", gelir], 1)`** dəfə çoxdur. Satışların başladığı ilk gündə, yəni 19 apreldə **`r round(p3_data[rec_date == "2024-04-19", gelir]/1e6, 1)` Mln AZN** ilə rekordu vurmuşuq, amma təəssüf ki, sonrakı günlərdə satışlar getdikcə aşağı düşməyə başlayıb. Qrafikdə 27 may tarixində satışın **`r round(p3_data[rec_date == "2024-05-27", gelir], 0)` AZN** görünməsi çox güman ki, həmin gün sistemdə problem olduğu üçün məlumatın yazılmaması ilə bağlıdır. Ümumi vəziyyətdən belə başa düşülür ki, gəlirin çoxu Cümə günlərinə yığılıb. 
+
+
+## Gündəlik tranzaksiya sayı və aktiv satış nöqtələri
+
+```{r check_trend, echo=TRUE, error=FALSE, fig.height=9, fig.width=16, message=FALSE, warning=FALSE, include=TRUE}
+library(data.table)
+library(ggplot2)
+library(scales)
+library(patchwork)
+
+daily_stats <- fp_final[rec_date >= as.Date("2024-04-19") & rec_date <= as.Date("2024-05-31"), .(
+  cek_sayi = uniqueN(rec_id),
+  pos_sayi = uniqueN(pos)
+), by = rec_date]
+all_dates <- data.table(rec_date = seq(as.Date("2024-04-19"), as.Date("2024-05-31"), by = "day"))
+
+daily_stats <- merge(all_dates, daily_stats, by = "rec_date", all.x = TRUE)
+daily_stats[is.na(cek_sayi), cek_sayi := 0]
+daily_stats[is.na(pos_sayi), pos_sayi := 0]
+setorder(daily_stats, rec_date)
+
+p_checks <- ggplot(daily_stats, aes(x = rec_date, y = cek_sayi)) +
+  geom_area(fill = "#2980B9", alpha = 0.1) +
+  geom_line(color = "#2980B9", size = 1.3, group = 1) + 
+  geom_point(color = "#2C3E50", size = 2.5) +
+  geom_text(aes(label = ifelse(cek_sayi == 0, "0", paste0(round(cek_sayi/1000, 0), " K"))), 
+            angle = 90, vjust = 0.5, hjust = -0.3, size = 4.5, fontface = "bold", color = "#2C3E50") +
+  scale_y_continuous(labels = label_number(scale = 1e-3, suffix = " K"), 
+                     expand = expansion(mult = c(0.1, 0.7))) +
+  scale_x_date(date_labels = "%d %b", date_breaks = "1 day", expand = c(0.01, 0.01)) +
+  labs(title = "GÜNDƏLİK TRANZAKSİYA SAYI TRENDİ", y = "Say", x = NULL) +
+  theme_minimal(base_size = 16) +
+  theme(panel.grid.minor = element_blank(),
+        axis.text.x = element_blank(), 
+        axis.text.y = element_text(face = "bold"),
+        plot.title = element_text(face = "bold", size = 20))
+
+p_pos <- ggplot(daily_stats, aes(x = rec_date, y = pos_sayi)) +
+  geom_area(fill = "#16A085", alpha = 0.1) +
+  geom_line(color = "#16A085", size = 1.3, group = 1) +
+  geom_point(color = "#16A085", size = 2.5) +
+  geom_text(aes(label = pos_sayi), 
+            angle = 90, vjust = 0.5, hjust = -0.5, size = 4.5, fontface = "bold", color = "#16A085") +
+  scale_y_continuous(expand = expansion(mult = c(0.2, 0.8))) +
+  scale_x_date(date_labels = "%d %b", date_breaks = "1 day", expand = c(0.01, 0.01)) +
+  labs(title = "AKTİV SATIŞ NÖQTƏLƏRİNİN SAYI", y = "Say", x = "Tarix") +
+  theme_minimal(base_size = 16) +
+  theme(panel.grid.minor = element_blank(),
+        axis.text.y = element_text(face = "bold"),
+        plot.title = element_text(face = "bold", size = 20),
+        axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, face = "bold", size = 11))
+
+final_trend_plot <- (p_checks / p_pos) + 
+  plot_layout(heights = c(1, 1)) + 
+  plot_annotation(
+    title = "SATIŞ AKTİVLİYİ VƏ TRANZAKSİYA TRENDİ",
+    theme = theme(plot.title = element_text(size = 24, face = "bold", hjust = 0.5)))
+
+final_trend_plot
+```
+
+**ŞƏRH:** Yuxarıdakı qrafiklərdən göründüyü kimi aprelin 19-dan mayın 31-dək olan dövrdə gündəlik tranzaksiya sayı və aktiv satış nöqtələrinin sayı arasında müsbət əlaqə mövcuddur. Tranzaksiya sayında müşahidə olunan pik nöqtələr, adətən, aktiv satış nöqtələrinin sayının artması ilə üst-üstə düşür. Məsələn, aprelin 19-da tranzaksiya sayı **`r daily_stats[rec_date == as.Date("2024-04-19"), cek_sayi]`** olmuş və bu gün aktiv satış nöqtələrini sayı da **`r daily_stats[rec_date == as.Date("2024-04-19"), pos_sayi]`** olmuşdur. Ümumilikdə, tranzaksiya sayının artması, satış nöqtələrinin daha fəal işləməsi ilə əlaqələndirilə bilər ki, bu da ümumi satış həcminin yüksəlməsinə səbəb olur. Eyni zamanda, mayın sonlarına doğru həm tranzaksiya sayında, həm də aktiv satış nöqtələrini sayında azalma müşahidə olunur ki, bu da mövsümi faktorlar və ya bazar şəraitindəki dəyişikliklərlə əlaqəli ola bilər.
+
+## Kateqoriyalar üzrə gəlir və portfel səmərəliliyi
+
+```{r basket, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=22, fig.height=9}
+library(data.table)
+library(ggplot2)
+library(scales)
+library(stringi)
+
+cat_summary <- fp_final[, .(
+  gelir = sum(revenue, na.rm = TRUE),
+  mehsul_cesidi = uniqueN(product_name)
+), by = category]
+
+cat_summary[, samarelilik := round(gelir / mehsul_cesidi, 2)]
+cat_summary[, category := stri_trans_toupper(category, locale = "az_AZ")]
+p <- ggplot(cat_summary, aes(x = reorder(category, gelir), y = gelir, fill = samarelilik)) +
+  geom_col(width = 0.8) +
+  coord_flip() + 
+  geom_text(aes(label = paste0(round(gelir/1e6, 1), "M AZN (", mehsul_cesidi, " çeşid)")), 
+            hjust = -0.05, size = 5.5, fontface = "bold", color = "black") +
+  scale_fill_gradient(low = "#7fb3d5", high = "#1f3a5f", 
+                      labels = label_number(suffix = " AZN  "),
+                      name = "Çeşid başı gəlir") +
+  scale_y_continuous(labels = label_number(scale = 1e-6, suffix = "M"), 
+                     expand = expansion(mult = c(0, 0.18))) + 
+  
+  theme_minimal(base_size = 16) +
+  labs(title = "KATEQORİYALAR ÜZRƏ GƏLİR", 
+       subtitle = "Rəngin tündlüyü hər məhsul çeşidinə düşən orta gəliri göstərir",
+       x = NULL, y = "Ümumi gəlir (AZN)") +
+  theme(
+    plot.margin = margin(t = 20, r = 50, b = 10, l = 10), 
+    plot.title = element_text(face = "bold", size = 26, margin = margin(b=10)),
+    plot.subtitle = element_text(size = 16, color = "grey30", margin = margin(b=20)),
+    axis.text.y = element_text(face = "bold", color = "black", size = 14),
+    axis.text.x = element_text(size = 12),
+    legend.position = "bottom",
+    legend.key.width = unit(3, "cm"),
+    legend.text = element_text(size = 12),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank())
+print(p)
+```
+
+**ŞƏRH:** Satış qrafikinə baxanda görünür ki, əsas pulu supermarketlər gətirir; *"Şəbəkə Supermarketlər"* **`r round(cat_summary[category == "ŞƏBƏKƏ SUPERMARKETLƏR", gelir]/1e6, 1)` Mln AZN** ilə liderdir. Maraqlı olan odur ki, *"Yerli/Kiçik Marketlər"* kateqoriyasında tam **`r format(cat_summary[category == "YERLİ/KİÇİK MARKETLƏR", mehsul_cesidi], big.mark=",")`** çeşid məhsul olsa da, gəliri supermarketlərdən bir az azdır (**`r round(cat_summary[category == "YERLİ/KİÇİK MARKETLƏR", gelir]/1e6, 1)` Mln AZN**). Bu da o deməkdir ki, supermarketlərdə hər məhsul daha çox satılır. Amma ən effektiv bölmə *"Məişət və Elektronika"dır*. Rənginin tündlüyündən də göründüyü kimi, cəmi **`r format(cat_summary[category == "MƏİŞƏT VƏ ELEKTRONİKA", mehsul_cesidi], big.mark=",")`** çeşidlə **`r round(cat_summary[category == "MƏİŞƏT VƏ ELEKTRONİKA", gelir]/1e6, 1)` Mln AZN** gəlir əldə edilib ki, bu da çeşid başına düşən səmərəliliyin çox yüksək olduğunu göstərir. Eyni vəziyyət "Təmir və İnşaat" bölməsində də var, az məhsulla kifayət qədər yaxşı nəticə veriblər.*"Səhiyyə və Tibb"* sahəsi də **`r round(cat_summary[category == "SƏHİYYƏ VƏ TİBB", gelir]/1e6, 1)` Mln AZN** ilə gəlir zəncirində mühüm yer tutur. Ən zəif halda isə *"Kosmetika və Baxım"* və *"Nəqliyyat və Avto-Servis"* sahələridir, həm gəlirləri azdır, həm də çeşidləri hələ çox deyil. Ümumi baxanda görürük ki, marketlər dövriyyəni saxlayır, elektronika və inşaat isə mənfəətlilik tərəfdən biznesi gücləndirir.
+
+## Kateqoriya və alt kateqoriyalar üzrə ümumi satış analizi
+
+```{r subcat_chart, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(ggplot2)
+library(dplyr)
+library(scales)
+
+options(encoding = "UTF-8")
+report_data <- fp_final %>%
+  group_by(category) %>%
+  mutate(cat_total = sum(revenue, na.rm = TRUE)) %>%
+  ungroup() %>%
+  mutate(category_label = paste0(category, " (", round(cat_total/1e6, 1), " M)")) %>%
+  mutate(category_label = reorder(category_label, -cat_total)) %>%
+  group_by(category_label, subcategory) %>%
+  summarise(gelir = sum(revenue, na.rm = TRUE), .groups = "drop")
+
+ggplot(report_data, aes(x = reorder(subcategory, gelir), y = gelir, fill = category_label)) +
+  geom_col(width = 0.95, show.legend = FALSE) +
+  geom_text(aes(label = paste0(round(gelir/1e6, 1), "M")), 
+            hjust = -0.1, size = 4.5, fontface = "bold", color = "black") +
+  coord_flip(clip = "off") +
+  facet_wrap(~category_label, scales = "free_y", ncol = 3) +
+  scale_fill_viridis_d(option = "mako", begin = 0.3, end = 0.7) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.5))) + 
+  theme_minimal(base_size = 14) + 
+  theme(strip.background = element_rect(fill = "grey90", color = "grey80"),
+    strip.text = element_text(face = "bold", size = 11), 
+    panel.spacing.x = unit(0.5, "lines"), 
+    panel.spacing.y = unit(0.5, "lines"), 
+    axis.text.x = element_blank(),
+    axis.title = element_blank(),
+    axis.text.y = element_text(size = 10, color = "black", face = "bold"), 
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(face = "bold", size = 20),
+    plot.subtitle = element_text(size = 14, color = "grey30"),
+    plot.margin = margin(10, 10, 10, 10)) +
+  labs(title = "KATEQORİYA VƏ ALT KATEQORİYALAR ÜZRƏ ÜMUMİ SATIŞ ANALİZİ",
+    subtitle = "Hesabat üzrə bütün alt-kateqoriyaların gəlir bölgüsü (Milyon AZN)")
+```
+
+**ŞƏRH:** Bu geniş qrafikə baxanda görünür ki, bazarın əsas hissəsini supermarketlər tutur. Təkcə "Şəbəkə Supermarketlər" bölməsi ümumilikdə **`r round(sum(report_data$gelir[grepl("Şəbəkə Supermarketlər", report_data$category_label)])/1e6, 1)` Mln AZN** gəlir gətirib. Bu qrupda ən çox pul qazandıran **`r round(report_data$gelir[report_data$subcategory == "Araz"]/1e6, 1)` Mln AZN** ilə "Araz"dır, ondan sonra isə **`r round(report_data$gelir[report_data$subcategory == "Bravo"]/1e6, 1)` Mln AZN** ilə "Bravo" gəlir. Amma maraqlıdır ki, tək bir alt-kateqoriya olaraq ən böyük rəqəm "Kiçik Marketlər"dədir, oradan tam **`r round(report_data$gelir[report_data$subcategory == "Kiçik Marketlər"]/1e6, 1)` Mln AZN** gəlir gəlib. Gündəlik tələbat olan "Ət və Süd Məhsulları" da **`r round(report_data$gelir[report_data$subcategory == "Ət və Süd Məhsulları"]/1e6, 1)` Mln AZN** dövriyyə ilə biznesin nə qədər canlı olduğunu göstərir. Tibb tərəfinə baxsaq, "Aptek" təkbaşına **`r round(report_data$gelir[report_data$subcategory == "Aptek"]/1e6, 1)` Mln AZN** qazandıraraq çox ciddi bir rol oynayır. "Elektronika/Texnika" və "Uşaq Geyimi" kimi sahələr isə hələ ki **`r round(report_data$gelir[report_data$subcategory == "Elektronika/Texnika"]/1e6, 1)` Mln** və **`r round(report_data$gelir[report_data$subcategory == "Uşaq Geyimi"]/1e6, 1)` Mln AZN** ilə digərlərindən bir az geridə qalırlar. Yekunda belə çıxır ki, bizim işin əsas qaynağını ərzaq və aptek sahəsi verir.
+
+## Top 10 alt kateqoriya üzrə analiz
+
+```{r top10, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE,fig.width=12, fig.height=8}
+library(ggplot2)
+library(dplyr)
+library(scales)
+
+plot_data_pro <- fp_final %>%
+  group_by(category, subcategory) %>%
+  summarise(total_revenue = sum(revenue, na.rm = TRUE), .groups = "drop") %>%
+  slice_max(order_by = total_revenue, n = 10) %>%
+  mutate(
+    category = as.character(category),
+    subcategory = as.character(subcategory))
+color_palette <- c("#3498db", "#004488", "#228B22", "#95a5a6", "#bdc3c7", "#f1c40f")
+
+ggplot(plot_data_pro, aes(x = reorder(subcategory, total_revenue), y = total_revenue, fill = category)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = paste0(round(total_revenue / 1e6, 1), " Mln \u20BC")), 
+            hjust = -0.15, size = 4.5, fontface = "bold", color = "#34495e") +
+  coord_flip(clip = "off") +
+  scale_fill_manual(values = color_palette) + 
+  
+  scale_y_continuous(expand = expansion(mult = c(0, 0.3))) +
+  theme_minimal(base_size = 14) +
+  theme(text = element_text(family = "Arial"),
+    plot.title = element_text(face = "bold", size = 18, color = "#2c3e50"),
+    plot.subtitle = element_text(size = 12, color = "#7f8c8d"),
+    axis.text.y = element_text(face = "bold", color = "#2c3e50", size = 11),
+    axis.text.x = element_blank(),
+    axis.title = element_blank(),
+    legend.position = "bottom",
+    panel.grid = element_blank(),
+    plot.margin = margin(20, 80, 20, 20)) +
+  labs(title = "ƏN YÜKSƏK GƏLİRLİ TOP 10 ALT KATEQORİYA", subtitle = "Məbləğlər milyon AZN ilə göstərilmişdir.",fill = "Kateqoriya:")
+``` 
+
+**ŞƏRH:** Top 10 siyahısına baxanda "Kiçik Marketlər"in hamıdan açıq ara öndə olduğu görünür; bu bölmə təkbaşına **`r round(plot_data_pro$total_revenue[plot_data_pro$subcategory == "Kiçik Marketlər"]/1e6, 1)` Mln AZN** gəlir gətirərək digər alt-kateqoriyaları iki dəfədən çox üstələyib. Sağlamlıq sahəsində "Aptek" **`r round(plot_data_pro$total_revenue[plot_data_pro$subcategory == "Aptek"]/1e6, 1)` Mln AZN** ilə ikinci yerdə qərarlaşaraq biznesin ən güclü sütunlarından biri olduğunu sübut edir. Şəbəkə marketləri arasında ciddi bir rəqabət var: "Araz" **`r round(plot_data_pro$total_revenue[plot_data_pro$subcategory == "Araz"]/1e6, 1)` Mln**, "Bravo" isə **`r round(plot_data_pro$total_revenue[plot_data_pro$subcategory == "Bravo"]/1e6, 1)` Mln AZN** dövriyyə ilə siyahıda yer alırlar. İnsanların ən çox vacib ehtiyaclara pul ayırdığını isə "Ət və Süd Məhsulları"nın **`r round(plot_data_pro$total_revenue[plot_data_pro$subcategory == "Ət və Süd Məhsulları"]/1e6, 1)` Mln AZN**-lik göstəricisindən görmək olar. "Bazarstore", "Oba" və "Al Market" də siyahıya girərək ərzaq sektorunun nə qədər dominant olduğunu göstərir. Siyahının son pillələrində olan "Elektronika/Texnika" isə **`r round(plot_data_pro$total_revenue[plot_data_pro$subcategory == "Elektronika/Texnika"]/1e6, 1)` Mln AZN** ilə hələ ki bu nəhəng ərzaq qruplarına çatmağa çalışır. Belə çıxır ki, bizim satışın əsas hissəsi məhz gündəlik tələbat malları və dərmanlardır.
+
+## Regionlar üzrə analiz
+
+```{r region_chart, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=12, fig.height=8}
+library(ggplot2)
+library(dplyr)
+library(patchwork)
+library(scales)
+library(stringr)
+
+options(scipen = 999)
+
+dt <- fp_final %>%
+  mutate(group = case_when(
+    region == "Digər" ~ "Digər",
+    str_detect(region, "Bakı|Yasamal|Nərimanov|Binəqədi|Nizami|Sabunçu|Qəsəbələr") ~ "Bakı",TRUE ~ "Regionlar"))
+
+baku_val <- round(sum(dt$revenue[dt$group == "Bakı"], na.rm = T) / 1e6, 2)
+reg_val <- round(sum(dt$revenue[dt$group == "Regionlar"], na.rm = T) / 1e6, 2)
+top_cat <- dt %>% group_by(category) %>% summarise(t=sum(revenue)) %>% slice_max(t, n=1) %>% pull(category)
+
+p1 <- dt %>%
+  filter(group != "Digər") %>%
+  group_by(group, category) %>%
+  summarise(rev = sum(revenue), .groups = "drop") %>%
+  ggplot(aes(x = reorder(category, rev), y = rev, fill = group)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~group, scales = "free_x", 
+             labeller = as_labeller(c("Bakı"=paste("Bakı:", baku_val, "M"), "Regionlar"=paste("Regionlar:", reg_val, "M")))) +
+  coord_flip() +
+  scale_fill_manual(values = c("#1F4E79", "#385723")) +
+  geom_text(aes(label = paste0(round(rev/1e6, 2), "M")), hjust = -0.1, size = 3) +
+  theme_minimal() + 
+  labs(title = "Kateqoriya üzrə Satış", x = NULL, y = NULL) +
+  scale_y_continuous(labels = comma) 
+
+draw_donut <- function(grp, pal) {
+  df <- dt %>% 
+    filter(category == top_cat & group == grp) %>%
+    group_by(region) %>% 
+    summarise(rev = sum(revenue), .groups = "drop") %>%
+    mutate(
+      p = rev / sum(rev),
+      label = paste0(region, "\n", round(p * 100, 1), "%"))
+  
+  ggplot(df, aes(x = 2, y = p, fill = region)) +
+    geom_col(color = "white", linewidth = 0.5, show.legend = FALSE) + 
+    coord_polar("y") + 
+    xlim(0.5, 2.5) + 
+    geom_text(aes(label = label), 
+              position = position_stack(vjust = 0.5), 
+              size = 3.5, 
+              fontface = "bold") +
+    
+    theme_void() + 
+    scale_fill_brewer(palette = pal) +
+    labs(title = paste(grp, "üzrə bölgü"),
+      subtitle = paste("Top Kateqoriya:", top_cat)) +
+    theme(plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+      plot.subtitle = element_text(hjust = 0.5, color = "grey30"))}
+
+p2 <- draw_donut("Bakı", "Blues") | draw_donut("Regionlar", "Greens")
+p1
+p2
+```
+
+**ŞƏRH:** Bu qrafikdə Bakı və regionların satış gücünü müqayisə edəndə görünür ki, paytaxt **`r baku_val` Mln AZN** dövriyyə ilə hələ də biznesin əsas mərkəzi hesab olunur. Digər bütün regionlar isə birlikdə **`r reg_val` Mln AZN** gəlir gətirərək Bakıdan təxminən iki dəfə geri qalırlar. Hər iki tərəfdə ən çox satılan kateqoriya **"`r top_cat`"** olsa da, regionlarda aptek və tibb satışlarının Bakıdan daha çox olması (3.12M vs 0.85M) maraqlı bir faktdır. Bakı daxilindəki lider kateqoriya olan "Şəbəkə Marketlər"in bölgüsünə baxsaq, Nizami/Xətai rayonları 25% payla hamını qabaqlayır, regionlarda isə Abşeron (Xırdalan/Masazır) tərəfi satışların 35%-ni təkbaşına reallaşdırır. Belə başa düşülür ki, Bakıda əsasən böyük supermarket şəbəkələri dominantdır, regionlarda isə həm marketlər, həm də səhiyyə sahəsi gəliri bərabər şəkildə bölüşür.
+
+
+```{r type_pie, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(data.table)
+library(scales)
+
+summary_table <- fp_final[, .(
+  `Gəlir` = sum(revenue, na.rm = TRUE),
+  `Say` = sum(qnt, na.rm = TRUE),
+  `Mənfəət` = sum(profit, na.rm = TRUE)
+), by = product_type]
+
+summary_table[, `Faiz (%)` := round((Gəlir / sum(Gəlir)) * 100, 1)]
+summary_table[, `Gəlir (AZN)` := paste0(format(round(Gəlir, 2), big.mark = ",", nsmall = 2), " ₼")]
+summary_table[, `Mənfəət (AZN)` := paste0(format(round(Mənfəət, 2), big.mark = ",", nsmall = 2), " ₼")]
+summary_table[, `Satış Sayı` := format(round(Say), big.mark = ",")]
+summary_table[, perc := Gəlir / sum(Gəlir)]
+datatable(summary_table[, .(product_type, `Gəlir (AZN)`, `Satış Sayı`, `Mənfəət (AZN)`, `Faiz (%)`)])
+
+library(ggplot2)
+library(scales)
+
+ggplot(summary_table, aes(x = "", y = Gəlir, fill = product_type)) +
+  geom_bar(stat = "identity", width = 1, color = "white", linewidth = 1.5) +
+  coord_polar("y", start = 0) +
+  geom_text(aes(label = paste0(product_type, "\n", percent(perc, accuracy = 0.1))), 
+            position = position_stack(vjust = 0.5), 
+            color = "white", 
+            fontface = "bold", 
+            size = 5) +
+  scale_fill_manual(values = c("ƏRZAQ" = "#2ecc71", "QEYRİ-ƏRZAQ" = "#3498db")) +
+  theme_void() + 
+  theme(legend.position = "none", 
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 16, margin = margin(b = 20))) +
+  labs(title = "Gəlirin məhsul tipləri üzrə bölgüsü")
+```
+
+**ŞƏRH:** Ümumi gəlirin **`r round(summary_table$Gəlir[summary_table$product_type == "ƏRZAQ"]/1e6, 1)` Mln AZN**-i ərzaq məhsullarından, **`r round(summary_table$Gəlir[summary_table$product_type == "QEYRİ-ƏRZAQ"]/1e6, 1)` Mln AZN**-i isə qeyri-ərzaq məhsullarından əldə edilib. Bu da göstərir ki, biznesin əsas gəlir mənbəyi ərzaq sektorudur və bu sahədə satışların həcmi daha yüksəkdir. Eyni zamanda, mənfəət baxımından da ərzaq məhsulları üstünlük təşkil edir, bu da onların bazarda daha çox tələb olunduğunu və satış strategiyalarının effektiv olduğunu göstərir. Qeyri-ərzaq məhsulları isə ümumi gəlirin nisbətən kiçik bir hissəsini təşkil edir, lakin bu sahədə də müəyyən potensial mövcuddur və gələcəkdə inkişaf etdirilə bilər.
+
+## TOP 10 gəlir gətirən məhsulların analizi
+
+```{r products, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9} 
+library(data.table)
+library(ggplot2)
+library(patchwork)
+library(stringi)
+library(scales)
+
+tobacco_regex <- "\\b(WINSTON|KENT|MARLBORO|LD|ROTHMANS|SOBRANIE|CAMEL|DAVIDOFF|DUNHILL|PALL MALL|CLASSIC|ARARAT|SENATOR|KARELIA|VOGUE|GLAMOUR|BOND|PRIMA|PRİMA|SİQARET|SIQARET|HEETS|TEREA|L&M|LM|CHESTERFIELD|VICTORY|CORSET|NZ|MILANO|CAVALLO|MANCHESTER|M5|PULL|WYNWOOD|EVE|MEMPHIS)\\b"
+
+fp_final[, unit_grp := fcase(
+  stri_detect_regex(product_name, "KREDİT|AVANS|ƏDV|KOMİSSİYA|TİCARƏT|XİDMƏT|ÜMUMİ|SATIŞ"), "Xidmət / Maliyyə / Digər",
+  stri_detect_regex(product_name, "ARİEL YUYUCU TOZ LS COLOR 5 KQ|BİNƏ ZAVOD ÇÖRƏYİ 650 Q|SIYEZEN TƏZƏ TOYUQ KQ|ALEMSHAH BASMATI DÜYÜ KQ|ARIEL|SNIİCKERS 70 Q"), "Ədəd",
+  stri_detect_regex(product_name, "\\d\\s?(KQ|KG|Q|GR|GRAM|QRAM)\\b|\\b(KQ|KG|ÇƏKİ|BANAN|ALMA|XİYAR|POMİDOR|XİYAR MELİT|SOĞAN|LİMON|PORTAĞAL|KARTOP|ŞƏKƏR TOZU)\\b"), "Çəki (Kq)",
+  default = "Ədəd")]
+
+stats <- fp_final[, .(Total_MLN = sum(revenue, na.rm=T)/1e6, 
+                      Perc = (sum(revenue, na.rm=T)/sum(fp_final$revenue, na.rm=T))*100), by = unit_grp]
+plot_grid <- function(grp_name, bar_color) {
+  temp_data <- copy(fp_final[unit_grp == grp_name])
+  if(grp_name == "Ədəd") {
+    temp_data[stri_detect_regex(product_name, tobacco_regex), product_name := "SİQARET"]}
+  
+  pd <- temp_data[, .(rev = sum(revenue, na.rm=T)), by = product_name][order(-rev)][1:10]
+  grp_info <- stats[unit_grp == grp_name]
+  
+  ggplot(pd, aes(x = reorder(product_name, rev), y = rev)) +
+    geom_col(fill = bar_color, width = 0.75) + 
+    coord_flip() +
+    geom_text(aes(label = ifelse(rev >= 1000000, paste0(round(rev/1000000, 1), "M"), paste0(round(rev/1000, 0), "K"))), 
+              hjust = -0.1, size = 4.5, fontface = "bold", color = "grey20") +
+    scale_y_continuous(labels = label_number(scale = 1e-6, suffix = "M"), expand = expansion(mult = c(0, 0.4))) + 
+    labs(title = grp_name, 
+         subtitle = paste0("Ümumi: ", round(grp_info$Total_MLN, 0), "M ₼ (", round(grp_info$Perc, 1), "%)"), 
+         x = NULL, y = NULL) +
+    theme_minimal(base_size = 14) +
+    theme(
+      plot.title = element_text(face = "bold", size = 16),
+      plot.subtitle = element_text(size = 12, color = "grey40"),
+      axis.text.y = element_text(face = "bold", color = "black"),
+      panel.grid.major.y = element_blank(),
+      panel.grid.minor = element_blank())}
+
+p1 <- plot_grid("Çəki (Kq)", "#2C3E50")
+p2 <- plot_grid("Ədəd", "#2980B9")
+p3 <- plot_grid("Xidmət / Maliyyə / Digər", "#E67E22")
+
+final_plot <- (p1 | p2) / p3 + 
+  plot_annotation(
+    title = "TOP 10 GƏLİR GƏTİRƏN MƏHSULLARIN ANALİZİ",
+    subtitle = paste0("Ümumi dövriyyə: ", round(sum(stats$Total_MLN), 0), " Milyon AZN"),
+    theme = theme(
+      plot.title = element_text(size = 26, face = "bold", hjust = 0.5, margin = margin(b = 10)),
+      plot.subtitle = element_text(size = 16, hjust = 0.5, color = "grey30", margin = margin(b = 20))))
+
+final_plot
+```
+
+**ŞƏRH:** Məhsul qrupları üzrə gəlir analizində "Ədəd" kateqoriyasının ümumi dövriyyənin **`r round(stats$Perc[stats$unit_grp == "Ədəd"], 1)`%**-ni (yəni **`r round(stats$Total_MLN[stats$unit_grp == "Ədəd"], 0)` Mln AZN**) təmin edərək bazarın mütləq lideri olduğu görünür. Bu qrup daxilində "SİQARETLƏR" **3.3M AZN** ilə satışın əsas hərəkətverici qüvvəsidir, onu isə sağlamlıq sektorunun vacib hissəsi olan "DERMAN (ƏD)" **2.5M AZN** ilə izləyir. Çəki ilə satılan məhsullar bölməsində gəlirin **30.9%**-i formalaşır ki, burada da gündəlik tələbat malı olan "ŞƏKƏR TOZU KQ" (**766K**) və meyvə-tərəvəz qrupundan "BANAN KQ" (**625K**) ön plana çıxır. "Xidmət / Maliyyə / Digər" kateqoriyası dövriyyəyə nisbətən az (**`r round(stats$Total_MLN[stats$unit_grp == "Xidmət / Maliyyə / Digər"], 0)` Mln AZN**) töhfə versə də, "SƏRBƏST SATIŞ"ın **4.4M AZN**-lik göstəricisi bu sahənin hələ də ciddi potensiala malik olduğunu göstərir. Qrafiklərdən aydın olur ki, gəlirin böyük hissəsi sürətli istehlak malları və əczaçılıq məhsulları üzərində cəmləşib. Ümumilikdə **`r round(sum(stats$Total_MLN), 0)` Milyon AZN**-lik bu dövriyyə zənciri göstərir ki, alıcıların səbətində həm qablaşdırılmış mallar, həm də çəki ilə satılan ərzaqlar strateji balans təşkil edir.
+
+## Satış nöqtələri üzrə lider məhsul satışı (Top 10)
+
+```{r products_pos, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9} 
+plot_pos_leader_analysis <- function(grp_name, bar_color) {
+  temp_data <- copy(fp_final[unit_grp == grp_name])
+  if(grp_name == "Ədəd") {
+    temp_data[stri_detect_regex(product_name, tobacco_regex), product_name := "SİQARET"]
+  }
+  pos_prod_rev <- temp_data[, .(rev = sum(revenue, na.rm=T)), by = .(pos, product_name)]
+  pos_leaders <- pos_prod_rev[pos_prod_rev[, .I[which.max(rev)], by = pos]$V1]
+  pd_final <- pos_leaders[order(-rev)][1:10]
+  pd_final[, label_text := paste0(
+    product_name, " (", 
+    ifelse(rev >= 1000000, paste0(round(rev/1000000, 1), "M"), paste0(round(rev/1000, 0), "K")), ")")]
+  
+  ggplot(pd_final, aes(x = reorder(pos, rev), y = rev)) +
+    geom_col(fill = bar_color, width = 0.75) + 
+    coord_flip() +
+    geom_text(aes(label = label_text), 
+              hjust = -0.05, size = 3.8, fontface = "bold", color = "black") +
+    scale_y_continuous(labels = label_number(scale = 1e-6, suffix = "M"), 
+                       expand = expansion(mult = c(0, 0.7))) + 
+    labs(title = grp_name, 
+         x = NULL, y = NULL) +
+    theme_minimal(base_size = 14) +
+    theme(
+      plot.title = element_text(face = "bold", size = 16),
+      plot.subtitle = element_text(size = 11, color = "grey40"),
+      axis.text.y = element_text(face = "bold", color = "black"),
+      panel.grid.major.y = element_blank(),
+      panel.grid.minor = element_blank())
+}
+
+pos_p1 <- plot_pos_leader_analysis("Çəki (Kq)", "#16A085") 
+pos_p2 <- plot_pos_leader_analysis("Ədəd", "#2980B9")      
+pos_p3 <- plot_pos_leader_analysis("Xidmət / Maliyyə / Digər", "#D35400") 
+
+final_pos_plot <- (pos_p1 | pos_p2) / pos_p3 + 
+  plot_annotation(
+    title = "SATIŞ NÖQTƏLƏRİ ÜZRƏ LİDER MƏHSUL SATIŞI (TOP 10)",
+    subtitle = "Hər mağazada həmin kateqoriya üzrə ən çox satılan məhsul göstərilir",
+    theme = theme(
+      plot.title = element_text(size = 24, face = "bold", hjust = 0.5),
+      plot.subtitle = element_text(size = 14, hjust = 0.5, color = "grey30")))
+final_pos_plot
+```
+
+**ŞƏRH:** Satış nöqtələri üzrə liderlərin analizi göstərir ki, "APTEK" nöqtəsi "Sərbəst Satış" məhsulu ilə **`r round(max(fp_final[unit_grp == "Xidmət / Maliyyə / Digər", .(r=sum(revenue)), by=.(pos, product_name)]$r)/1e6, 1)`M AZN** gəlir əldə edərək bütün nöqtələr arasında mütləq zirvədədir. "Ədəd" kateqoriyasında "MAGAZA" nöqtəsi "SATİŞ" məhsulu ilə **`r round(max(fp_final[unit_grp == "Ədəd", .(r=sum(revenue)), by=.(pos, product_name)]$r)/1e6, 1)`M AZN** dövriyyə formalaşdıraraq ikinci ən böyük paya sahibdir. Marketlər daxilində isə "ARAZ MARKET" **`r round(max(fp_final[pos == "ARAZ MARKET" & unit_grp == "Çəki (Kq)", .(r=sum(revenue)), by=product_name]$r)/1e3, 0)`K AZN** gəlir gətirən "BANAN KQ" ilə, "AL MARKET" isə **`r round(max(fp_final[pos == "AL MARKET" & unit_grp == "Çəki (Kq)", .(r=sum(revenue)), by=product_name]$r)/1e3, 0)`K AZN** dəyərində "ŞƏKƏR TOZU KQ" ilə liderlik edir. Səhiyyə sahəsində "EGE HOSPITAL" nöqtəsində "XƏSTƏDƏN AVANS" məhsulu **`r round(max(fp_final[pos == "EGE HOSPITAL", .(r=sum(revenue)), by=product_name]$r)/1e6, 1)`M AZN** ilə xidmət qrupunun ən güclü sütunlarından biridir. "EMBAWOOD" və "BERLIN MAGAZASI" kimi nöqtələrdə lider məhsulların satış həcmi **`r round(max(fp_final[pos == "EMBAWOOD MEBEL SALONU", .(r=sum(revenue)), by=product_name]$r)/1e3, 0)`K** və **`r round(max(fp_final[pos == "BERLIN MAGAZASI", .(r=sum(revenue)), by=product_name]$r)/1e3, 0)`K AZN** səviyyəsində qərarlaşıb. Bu göstəricilər hər bir satış nöqtəsinin gəlirinin məhz hansı spesifik "çempion" məhsuldan asılı olduğunu aydın sübut edir.
+
+## Maliyyə itkiləri (Top 20)
+
+```{r itkiler , include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(data.table)
+library(DT)
+
+anomaliya_data <- fp_final[profit < 0, .(
+  Satis_Sayi = .N, 
+  Toplam_Gelir = round(sum(revenue, na.rm = TRUE), 2),
+  Toplam_Zerer = round(sum(profit, na.rm = TRUE), 2),
+  Zerer_Faizi = round((sum(profit, na.rm = TRUE) / sum(revenue, na.rm = TRUE)) * 100, 1)
+), by = .(pos, product_name)][order(Zerer_Faizi)] 
+
+datatable(
+  head(anomaliya_data, 20),
+  caption = 'Maliyyə itkiləri (Top 20)',
+  colnames = c('Satış nöqtəsi', 'Məhsul adı', 'Satış sayı', 'Toplam gəlir (₼)', 'Toplam Zərər (₼)', 'Zərər Faizi (%)'),
+  options = list(
+    pageLength = 20, 
+    dom = 't', 
+    columnDefs = list(list(className = 'dt-center', targets = "_all")))) %>%
+  formatStyle(
+    'Zerer_Faizi',
+    backgroundColor = styleInterval(c(-100), c('#ff9999', '#ffcccc')), 
+    fontWeight = 'bold')
+```
+
+**ŞƏRH:** Bu cədvəl, satış nöqtələrindəki (POS) ən çox zərər gətirən "Top 20" məhsul balansını göstərir. Analizə əsasən, **"SUMQAYIT BAXCALI"** filialında satılan **"JENNY THE UNICORN"** məhsulu **`r anomaliya_data[pos == "SUMQAYIT BAXCALI" & product_name == "JENNY THE UNICORN", round(Zerer_Faizi, 0)]` %** zərər faizi ilə ən böyük itki nöqtəsidir. **"BRAVO HIPER TIFLIS PRO"** mağazasındakı **"CORTEZ OG WHT 38"** məhsulunda da **`r anomaliya_data[pos == "BRAVO HIPER TIFLIS PRO" & product_name == "CORTEZ OG WHT 38", round(Zerer_Faizi, 0)]` %** səviyyəsində ciddi zərər qeydə alınmışdır. Digər mağazalarda **"ALCHA KQ"** məhsulu üzrə zərər faizi nisbətən daha aşağı və stabil olaraq təqribən **`r round(anomaliya_data[product_name == "ALCHA KQ", median(Zerer_Faizi)], 0)` %** təşkil edir. Bu göstəricilər zərərli satışların qarşısını almaq və qiymət siyasətinə yenidən baxmaq üçün kritik əhəmiyyət kəsb edir.
+
+# **ANOMALİYALAR**
+
+## Tarixə görə gəlir anomaliyaları
+
+```{r anomaliya1, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(data.table)
+library(ggplot2)
+library(scales)
+library(patchwork)
+
+teqvim <- data.table(Tarix = seq(as.Date("2024-04-19"), as.Date("2024-05-31"), by = "day"))
+
+daily_stats <- fp_final[, .(
+  aktiv_pos = uniqueN(pos),
+  gelir = sum(revenue, na.rm = TRUE)
+), by = .(Tarix = rec_date)]
+
+daily_stats <- merge(teqvim, daily_stats, by = "Tarix", all.x = TRUE)
+daily_stats[is.na(aktiv_pos), aktiv_pos := 0]
+daily_stats[is.na(gelir), gelir := 0]
+
+anomaliya_gunleri <- as.Date(c("2024-04-19", "2024-05-27", "2024-05-28", "2024-05-29", "2024-05-30"))
+daily_stats[, status := ifelse(Tarix %in% anomaliya_gunleri, "Anomaliya", "Normal")]
+
+p1 <- ggplot(daily_stats, aes(x = Tarix, y = aktiv_pos)) +
+  geom_col(aes(fill = status), width = 0.8) +
+  geom_text(aes(label = aktiv_pos), 
+            angle = 90, hjust = -0.2, size = 4, fontface = "bold", color = "black") +
+  scale_fill_manual(values = c("Anomaliya" = "#e74c3c", "Normal" = "#2c3e50")) +
+  scale_x_date(breaks = daily_stats$Tarix, date_labels = "%d %b") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.35))) + 
+  theme_minimal() +
+  labs(title = "GÜNLÜK AKTİV SATIŞ NÖQTƏSİ SAYI", x = NULL, y = "Say") +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 20, margin = margin(b=10)),
+        axis.text.x = element_text(angle = 90, vjust = 0.5, size = 11, face = "bold"),
+        panel.grid.minor = element_blank())
+
+p2 <- ggplot(daily_stats, aes(x = Tarix, y = gelir)) +
+  geom_line(color = "#2c3e50", size = 1.2) +
+  geom_point(aes(color = status), size = 3.5) +
+
+  geom_text(aes(label = ifelse(gelir >= 1000000, 
+                               paste0(round(gelir/1e6, 1), "M"), 
+                               paste0(round(gelir/1000, 0), "K"))), 
+            angle = 90, hjust = -0.3, vjust = 0.5, size = 3.8, fontface = "bold") +
+  
+  scale_color_manual(values = c("Anomaliya" = "#e74c3c", "Normal" = "#2c3e50")) +
+  scale_x_date(breaks = daily_stats$Tarix, date_labels = "%d %b") +
+  scale_y_continuous(labels = label_number(scale = 1e-6, suffix = "M ₼"), 
+                     expand = expansion(mult = c(0, 0.45))) + 
+  theme_minimal() +
+  labs(title = "GÜNLÜK ÜMUMİ GƏLİR ANALİZİ", x = NULL, y = "Gəlir (Milyon ₼)") +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 20, margin = margin(b=10)),
+        axis.text.x = element_text(angle = 90, vjust = 0.5, size = 11, face = "bold"),
+        panel.grid.minor = element_blank())
+combined_plot <- p1 / p2 + 
+  plot_annotation(
+    title = "TARİXƏ GÖRƏ GƏLİR ANOMALİYALARI",
+    theme = theme(
+      plot.title = element_text(size = 28, face = "bold", hjust = 0.5, margin = margin(t = 25, b = 20)),
+      plot.margin = margin(20, 20, 20, 20)))
+combined_plot
+```
+
+**ŞƏRH:** Zaman qrafiklərinə nəzər saldıqda, Aprelin 19-da həm gəlirdə, həm də aktiv POS sayında kəskin bir sıçrayış müşahidə olunur; həmin gün cəmi **`r daily_stats[Tarix == "2024-04-19", aktiv_pos]`** POS nöqtəsindən rekord həddə **`r round(daily_stats[Tarix == "2024-04-19", gelir]/1e6, 1)` Mln AZN** gəlir qeydə alınmışdır. Digər normal günlərdə gəlir orta hesabla **`r round(mean(daily_stats[status == "Normal" & gelir > 0, gelir])/1e6, 1)` Mln AZN** civarında stabil hərəkət etdiyi halda, bu rekord artım xüsusi araşdırılmalı olan bir anomaliyadır. Digər bir kritik məqam isə May ayının sonunda - ayın **27**-dən **30**-na qədər satışın və aktiv POS sayının tamamilə **0**-a enməsidir ki, bu da böyük ehtimalla sistem xətası və ya məlumat itkisi ilə bağlıdır. Mayın **31**-i tarixində isə sistem yenidən bərpa olunaraq **`r round(daily_stats[Tarix == "2024-05-31", gelir]/1e6, 1)` Mln AZN** gəlir və **`r daily_stats[Tarix == "2024-05-31", aktiv_pos]`** aktiv POS sayı ilə normal fəaliyyətinə qayıtmışdır. Bu iki böyük dalğalanma dövr ərzindəki ümumi dövriyyə statistikasına ən çox təsir edən kənarlaşmalardır.
+
+## Həftənin günləri üzrə ümumi gəlir paylanması
+
+```{r anomaliya2, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(data.table)
+library(ggplot2)
+library(scales)
+
+options(encoding = "UTF-8")
+weekday_stats <- fp_final[, .(
+  toplam_gelir = sum(revenue, na.rm = TRUE)
+), by = weekday_name]
+
+gun_sirasi <- c("Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə", "Bazar")
+weekday_stats[, weekday_name := factor(weekday_name, levels = gun_sirasi)]
+
+p_weekday <- ggplot(weekday_stats, aes(x = weekday_name, y = toplam_gelir, fill = (weekday_name == "Cümə"))) +
+  geom_col(width = 0.75) +
+  geom_text(aes(label = paste0(round(toplam_gelir/1e6, 1), "M ₼")), 
+            vjust = -0.5, fontface = "bold", size = 5) +
+  scale_fill_manual(values = c("TRUE" = "#e74c3c", "FALSE" = "#2c3e50")) +
+  scale_y_continuous(labels = label_number(scale = 1e-6, suffix = "M"), 
+                     expand = expansion(mult = c(0, 0.2))) + 
+  theme_minimal(base_size = 15) +
+  labs(title = "HƏFTƏNİN GÜNLƏRİ ÜZRƏ ÜMUMİ GƏLİR PAYLANMASI",
+       subtitle = "Cümə günündəki kəskin fərq 19 aprel tarixindəki sistem yığılması ilə bağlıdır",
+       x = NULL, y = "Toplam Gəlir (Milyon ₼)") +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold", size = 22, margin = margin(b=10)),
+    plot.subtitle = element_text(size = 14, color = "grey30", margin = margin(b=20)),
+    axis.text.x = element_text(face = "bold", size = 12, color = "black"),
+    axis.text.y = element_text(size = 11),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank())
+
+print(p_weekday)
+```
+
+**ŞƏRH:** Bu qrafik həftəlik satış statistikasının texniki anomaliyalar tərəfindən necə təhrif olunduğunu aydın nümayiş etdirir. Həftənin günləri üzrə paylanmada "Cümə" günü **`r round(weekday_stats[weekday_name == "Cümə", toplam_gelir]/1e6, 1)` Mln AZN** gəlir ilə qeyri-təbii bir zirvə yaradaraq digər bütün günləri orta hesabla 3 dəfə üstələmişdir. Qırmızı rənglə xüsusi işarələnmiş bu göstərici real bazar trendini deyil, aprelin 19-da baş vermiş sistem yığılması (məlumatların bir günə toplanması) anomaliyasını əks etdirir. Əgər bu süni artımı kənara qoysaq, həftənin real gəlir yükünün **`r round(weekday_stats[weekday_name == "Bazar", toplam_gelir]/1e6, 1)` Mln AZN** ilə "Bazar" günü və **`r round(weekday_stats[weekday_name == "Şənbə", toplam_gelir]/1e6, 1)` Mln AZN** ilə "Şənbə" gününə düşdüyünü görərik. Bu analiz bir daha sübut edir ki, strateji qərarlar verərkən "Cümə" günündəki kimi texniki kənarlaşmalar mütləq nəzərə alınmalı və filtrasiya edilməlidir.
+
+## Məhsul səviyyəsində anomaliyalar
+
+```{r anomaliya3, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(data.table)
+library(knitr)
+
+t1 <- data.table(
+  Gosterici = c("Profit", "Profit margin"),
+  NA_Sayi = c(sum(is.na(fp_final$profit)), sum(is.na(fp_final$profit_margin))),
+  Faiz = round(c(mean(is.na(fp_final$profit)), mean(is.na(fp_final$profit_margin))) * 100, 2))
+datatable(t1)
+
+t2 <- fp_final[is.na(product_name) | !grepl("[[:alnum:]]", product_name), .(
+  Say = .N,
+  Satis_miqdari = sum(qnt, na.rm = T),
+  Orta_qiymet = round(mean(unit_price, na.rm = T), 2),
+  Toplam_gelir = round(sum(revenue, na.rm = T), 2),
+  Toplam_profit = round(sum(profit, na.rm = T), 2))]
+datatable(t2)
+```
+
+**ŞƏRH:** Məlumat bazasının keyfiyyət analizi göstərir ki, bazada ciddi informasiya boşluğu mövcuddur; belə ki, mənfəət (Profit) göstəricisi üzrə **`r format(t1[Gosterici == "Profit", NA_Sayi], big.mark=",")`** sayda sətir tamamilə boşdur ki, bu da ümumi datanın **`r t1[Gosterici == "Profit", Faiz]`%**-ni təşkil edir. Eyni zamanda, sistemdə adı qeyd olunmayan və ya qeyri-müəyyən simvollarla daxil edilmiş **`r format(t2$Say, big.mark=",")`** sayda satış əməliyyatı aşkar edilmişdir. Bu "adsız" məhsullar üzrə dövriyyənin **`r format(round(t2$Toplam_gelir, 0), big.mark=",")` AZN** olmasına baxmayaraq, profit məlumatlarının itməsi səbəbindən mənfəət **`r t2$Toplam_profit`** olaraq görünür. Bu dərəcədə yüksək informasiya itkisi (təxminən 94%) real gəlirliliyi hesablamağa imkan vermir və sistemin maliyyə modulu üzrə ciddi bir texniki anomaliya hesab olunur.
+
+## Məhsul və satış nöqtəsi səviyyəsində anomaliyalar
+
+```{r anomaliya4, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(data.table)
+library(gt)
+
+esl_anomaliyalar <- fp_final[
+  profit > revenue | 
+  abs(revenue - (qnt * unit_price)) > 0.1 | 
+  (profit / revenue) < -2]
+
+anomaliya_final <- esl_anomaliyalar[, .(
+  Qebz_Sayi = .N,                                   
+  Cemi_Miqdar = sum(qnt, na.rm = TRUE),             
+  Cemi_Gelir  = round(sum(revenue, na.rm = TRUE), 2),
+  Cemi_Profit = round(sum(profit, na.rm = TRUE), 2)
+), by = .(pos, product_name)]
+
+anomaliya_final <- anomaliya_final[order(-Cemi_Profit)]
+anomaliya_tablosu <- anomaliya_final[1:10] |> 
+  gt() |>
+  tab_header(
+    title = md("**KRİTİK SİSTEM VƏ QİYMƏT ANOMALİYALARI (TOP 10)**"),
+    subtitle = "Ümumi 10,000,909 sətirlik məlumat bazasında 874 ədəd kritik uyğunsuzluq müəyyən edilmişdir.") |>
+  cols_label(
+    pos = "Satış nöqtəsi",
+    product_name = "Məhsul adı",
+    Qebz_Sayi = "Qəbz sayı",
+    Cemi_Miqdar = "Toplam miqdar",
+    Cemi_Gelir = "Toplam gəlir (₼)",
+    Cemi_Profit = "Toplam profit (₼)") |>
+  tab_style(
+    style = list(cell_fill(color = "#B8CCE4"), cell_text(weight = "bold")),
+    locations = cells_column_labels()) |>
+  fmt_number(
+    columns = c(Cemi_Gelir, Cemi_Profit),
+    decimals = 2) |>
+  cols_align(align = "center") |>
+  tab_options(
+    table.font.size = px(13),
+    column_labels.border.top.width = px(2),
+    column_labels.border.top.color = "black",
+    table_body.hlines.color = "#D3D3D3")
+
+anomaliya_tablosu
+```
+
+**ŞƏRH:** Bu cədvəl sistemin daxili məntiqi ilə ziddiyyət təşkil edən ən kritik **`r nrow(esl_anomaliyalar)`** ədəd anomaliyanı üzə çıxarır. Ən diqqətçəkən məqam odur ki, **`r anomaliya_final[1, pos]`** nöqtəsində **`r anomaliya_final[1, product_name]`** satışı üzrə profit (**`r anomaliya_final[1, Cemi_Profit]` ₼**) gəlirdən (**`r anomaliya_final[1, Cemi_Gelir]` ₼**) daha yüksəkdir ki, bu da normal biznes məntiqi ilə qeyri-mümkündür. Analiz zamanı "Alma Qala Yerli KQ" məhsulunun müxtəlif filiallarda dəfələrlə oxşar qiymət və mənfəət xətaları ilə qeydə alındığı müəyyən edilmişdir. Bu cür hallar ya qeyri-düzgün məlumat girişi, ya da sistemin hesablama alqoritmindəki ciddi nasazlıqdan qaynaqlanan texniki anomaliyalardır. Cəmi 10 milyonluq bazada bu say az görünə bilər, lakin hər bir sətir maliyyə hesabatlılığının etibarlılığını zədələyən bir uyğunsuzluqdur. Sistem tərəfindən gəlir, miqdar və qiymət arasındakı riyazi əlaqənin mütləq şəkildə yenidən yoxlanılması tövsiyə olunur.
+
+## Vahid qiyməti bazar dəyərindən kəskin fərqlənən əməliyyatlarının təhlili
+
+```{r anomaliya5, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(data.table)
+library(gt)
+
+dt_clean <- fp_final[
+  !(pos %like% "MAGAZA|Mağaza|APTEK|Aptek|MARKET|Market|STORE|Store|OBA|Oba|RESTORAN|Restoran|KFC|Hospital|KAFE|KAFA|Mətbəx") &
+  !(product_name %like% "PASSWORD|Wi-Fi|Wifi|WC|Poşet|Poset")
+][, .(
+  Qebz_sayi    = .N,
+  Satis_miqdari = sum(qnt, na.rm = TRUE),
+  Revenue      = round(sum(revenue, na.rm = TRUE), 2)
+), by = .(pos, product_name)]
+
+dt_clean[, unit_price := round(Revenue / Satis_miqdari, 2)]
+
+final_table <- dt_clean[unit_price >= 1.00 & unit_price <= 1.10][order(-Revenue)][1:10]
+
+anomaliya_tablosu <- final_table |> 
+  gt() |>
+  tab_header(
+    title = md("**KRİTİK QİYMƏT VƏ MƏHSUL UYĞUNSUZLUQLARI (TOP 10)**"),
+    subtitle = "Vahid qiyməti bazar dəyərindən kəskin fərqlənən və yüksək dövriyyə yaradan satış əməliyyatlarının təhlili.") |>
+  cols_label(
+    pos = "Satış nöqtəsi",
+    product_name = "Məhsul adı",
+    Qebz_sayi = "Qəbz sayı",
+    Satis_miqdari = "Satış miqdarı",
+    unit_price = "Vahid qiymət (₼)",
+    Revenue = "Toplam gəlir (₼)") |>
+  tab_style(
+    style = list(cell_fill(color = "#B8CCE4"), cell_text(weight = "bold")),
+    locations = cells_column_labels()) |>
+  fmt_number(columns = c(Revenue, unit_price), decimals = 2) |>
+  fmt_number(columns = Satis_miqdari, decimals = 0, use_seps = TRUE) |>
+  cols_align(align = "center") |>
+
+  tab_options(
+    table.font.size = px(13),
+    column_labels.border.top.width = px(2),
+    column_labels.border.top.color = "black",
+    table_body.hlines.color = "#D3D3D3",
+    table.width = px(800))
+anomaliya_tablosu
+```
+
+**ŞƏRH:** Bu cədvəldə əks olunan rəqəmlər biznes məntiqinə tamamilə zidd olan texniki xətaları üzə çıxarır; belə ki, **`r final_table[pos == "OPTIMAL", product_name]`** və ya **`r final_table[pos == "EMBAWOOD MEBEL SALONU", product_name]`** kimi bahalı məhsulların vahid qiymətinin cəmi **`r final_table[pos == "OPTIMAL", unit_price]` ₼** olaraq qeyd edilməsi tamamilə qeyri-mümkündür. Məsələn, "EGE HOSPITAL"-da **`r format(final_table[pos == "EGE HOSPITAL", Satis_miqdari], big.mark=",")`** sayda əməliyyatın hər birinin 1.01 AZN-dən göstərilməsi nəticəsində **`r round(final_table[pos == "EGE HOSPITAL", Revenue]/1e6, 1)` Mln AZN**-lik süni dövriyyə yaranmışdır. Eyni hal **Yamaha**, **Gorenje** və **LG** kimi qlobal texnika brendlərində də müşahidə olunur ki, bu da sistemdə vahid qiymətin yanlışlıqla "1" olaraq qəbul edildiyini və ya miqdarın ümumi məbləğlə səhv salındığını sübut edir. Bu anomaliyalar satış miqdarı statistikasını kəskin şəkildə şişirdərək (məsələn, cəmi 11 qəbzlə 1 milyonluq satış miqdarı) real bazar analizini qeyri-mümkün edir. Bu sətirlər datadan mütləq şəkildə təmizlənməli və texniki nasazlıq kimi qeyd olunmalıdır.
+
+## Məhsul qiymətlərində kritik uçurum analizi
+
+```{r anomaliya6, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(data.table)
+library(gt)
+
+qiymet_anomaliya <- fp_final[, .(
+  min_price = min(unit_price, na.rm = TRUE), 
+  max_price = max(unit_price, na.rm = TRUE)
+), by = product_name]
+
+qiymet_anomaliya <- qiymet_anomaliya[min_price > 0 & min_price != max_price]
+qiymet_anomaliya[, price_ratio := round(max_price / min_price, 2)]
+
+top_10_gap <- qiymet_anomaliya[order(-price_ratio)][1:10]
+
+anomaliya_tablo <- top_10_gap |> 
+  gt() |>
+  tab_header(
+    title = md("**MƏHSUL QİYMƏTLƏRİNDƏ KRİTİK UÇURUM ANALİZİ (TOP 10)**"),
+    subtitle = "Eyni məhsulun fərqli satış nöqtələrində müəyyən edilmiş maksimum və minimum qiymət fərqləri.") |>
+  cols_label(
+    product_name = "Məhsul adı",
+    min_price = "Min qiymət (₼)",
+    max_price = "Max qiymət (₼)",
+    price_ratio = "Fərq (₼)") |>
+  tab_style(
+    style = list(cell_fill(color = "#B8CCE4"), cell_text(weight = "bold")),
+    locations = cells_column_labels()) |>
+  tab_style(
+    style = list(cell_text(color = "#C62828", weight = "bold")),
+    locations = cells_body(columns = price_ratio)) |>
+  fmt_number(columns = c(min_price, max_price, price_ratio), decimals = 2) |>
+  cols_align(align = "center") |>
+  tab_options(
+    table.width = px(800),
+    table.font.size = px(13),
+    table_body.hlines.color = "#D3D3D3")
+anomaliya_tablo
+```
+
+**ŞƏRH:** Qiymət uçurumu analizi göstərir ki, eyni məhsul adı altında qeyd olunan malların minimum və maksimum qiymətləri arasında minlərlə dəfə fərq var ki, bu da birbaşa sistem anomaliyasıdır. Məsələn, **`r top_10_gap[1, product_name]`** məhsulu bir nöqtədə **`r top_10_gap[1, min_price]` ₼**-ə satıldığı halda, digərində **`r top_10_gap[1, max_price]` ₼**-ə sənədləşdirilib. Bu isə **`r top_10_gap[1, price_ratio]`** azn fərq deməkdir. Oxşar vəziyyət **`r top_10_gap[4, product_name]`** (**`r top_10_gap[4, price_ratio]`**) və **`r top_10_gap[10, product_name]`** kimi brendlərdə də müşahidə olunur. Bahalı texnika və mebel məhsullarının 1.01 AZN kimi simvolik qiymətlərlə bazaya düşməsi bu dataların analiz üçün tamamilə yararsız olduğunu və sistemin qiymət sütununda ciddi texniki xətaların baş verdiyini sübut edir. Bu cür uçurumlar orta qiymət statistikasını tamamilə təhrif edən ən kritik anomaliyalardır.
+
+## POS üzrə qiymət uçurumu analizi 
+
+```{r anomaliya7, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(data.table)
+library(gt)
+
+min_prices <- fp_final[, .SD[which.min(unit_price)], by = product_name][, .(product_name, min_pos = pos, min_price = unit_price)]
+max_prices <- fp_final[, .SD[which.max(unit_price)], by = product_name][, .(product_name, max_pos = pos, max_price = unit_price)]
+
+anomaliya_pos <- merge(min_prices, max_prices, by = "product_name")
+anomaliya_pos <- anomaliya_pos[min_price > 0 & min_price != max_price]
+anomaliya_pos[, price_ratio := round(max_price / min_price, 2)]
+top_10_pos_gap <- anomaliya_pos[order(-price_ratio)][1:10]
+anomaliya_pos_tablo <- top_10_pos_gap |> 
+  gt() |>
+  tab_header(
+    title = md("**POS ÜZRƏ QİYMƏT UÇURUMU ANALİZİ (TOP 10)**"),
+    subtitle = "Eyni məhsulun fərqli mağazalarda aşkar edilmiş kəskin qiymət fərqləri."
+  ) |>
+  cols_label(
+    product_name = "Məhsul adı",
+    min_pos = "Ən ucuz satılan POS",
+    min_price = "Min (₼)",
+    max_pos = "Ən baha satılan POS",
+    max_price = "Max (₼)",
+    price_ratio = "Fərq (₼)") |>
+  tab_style(
+    style = list(cell_fill(color = "#B8CCE4"), cell_text(weight = "bold")),
+    locations = cells_column_labels()) |>
+  tab_style(
+    style = list(cell_text(color = "#C62828", weight = "bold")),
+    locations = cells_body(columns = price_ratio)) |>
+  fmt_number(columns = c(min_price, max_price, price_ratio), decimals = 2) |>
+  cols_align(align = "center") |>
+  tab_options(
+    table.width = pct(100),
+    table.font.size = px(12), 
+    table_body.hlines.color = "#D3D3D3")
+anomaliya_pos_tablo
+```
+
+**ŞƏRH:** Bu analiz eyni məhsulun müxtəlif satış nöqtələrində (POS) qiymət fərqlərini ortaya qoyaraq sistemdəki kritik anomaliyaları vurğulayır. Məsələn, **`r top_10_pos_gap[1, product_name]`** məhsulu "EGE HOSPITAL"da **`r top_10_pos_gap[1, min_price]` ₼**-ə satıldığı halda, "OPTIMAL" mağazasında **`r top_10_pos_gap[1, max_price]` ₼**-ə sənədləşdirilib ki, bu da **`r top_10_pos_gap[1, price_ratio]`** azn fərq deməkdir. Oxşar vəziyyət "Yamaha", "Gorenje" və "LG" kimi brendlərdə də müşahidə olunur ki, bu da sistemin qiymət sütununda ciddi texniki xətaların baş verdiyini sübut edir. Bu cür uçurumlar orta qiymət statistikasını tamamilə təhrif edən ən kritik anomaliyalardır və mütlə
+
+# **PROQNOZ VƏ FƏRZİYYƏLƏR**
+
+## Növbəti 15 gün üçün satış proqnozu
+
+```{r proqnoz, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, fig.width=16, fig.height=9}
+library(dplyr)
+library(lubridate)
+library(ggplot2)
+library(scales)
+library(randomForest)
+options(scipen = 999)
+
+tarixi_data <- fp_final %>%
+  group_by(rec_date) %>%
+  summarise(Faktiki_Satis = sum(revenue, na.rm = TRUE)) %>%
+  arrange(rec_date) %>%
+  mutate(
+    Lag_7 = lag(Faktiki_Satis, 7), 
+    Hefte_Gunu = as.factor(lubridate::wday(rec_date, label = TRUE, abbr = FALSE)), 
+    Ayin_Gunu = day(rec_date),
+    Tip = "Keçmiş") %>%
+  filter(!is.na(Lag_7))
+
+bashlangic_tarix <- min(tarixi_data$rec_date)
+son_tarix <- max(tarixi_data$rec_date)
+
+model_rf <- randomForest(Faktiki_Satis ~ Lag_7 + Hefte_Gunu + Ayin_Gunu, 
+                         data = tarixi_data, ntree = 500)
+
+gelecek_15_gun <- data.frame(rec_date = seq(son_tarix + 1, by = "1 day", length.out = 15))
+
+gelecek_15_gun <- gelecek_15_gun %>%
+  mutate(
+    Lag_7 = tail(tarixi_data$Faktiki_Satis, 15), 
+    Hefte_Gunu = as.factor(lubridate::wday(rec_date, label = TRUE, abbr = FALSE)),
+    Ayin_Gunu = day(rec_date),
+    Faktiki_Satis = NA,
+    Tip = "Gələcək proqnoz")
+
+gelecek_15_gun$Proqnoz_Satis <- predict(model_rf, gelecek_15_gun)
+tarixi_data$Proqnoz_Satis <- predict(model_rf, tarixi_data)
+
+toplam_gelir_15_gun <- sum(gelecek_15_gun$Proqnoz_Satis)
+r_sq <- 1 - (sum((tarixi_data$Faktiki_Satis - tarixi_data$Proqnoz_Satis)^2) / 
+            sum((tarixi_data$Faktiki_Satis - mean(tarixi_data$Faktiki_Satis))^2))
+mape <- mean(abs(tarixi_data$Faktiki_Satis - tarixi_data$Proqnoz_Satis) / mean(tarixi_data$Faktiki_Satis))
+dogruluq_faizi <- round((1 - mape) * 100, 1)
+
+full_data <- bind_rows(tarixi_data, gelecek_15_gun)
+
+ggplot(full_data, aes(x = rec_date)) +
+  geom_line(data = subset(full_data, Tip == "Keçmiş"), 
+            aes(y = Faktiki_Satis, color = "Faktiki satış"), size = 1) +
+  
+  geom_line(data = subset(full_data, Tip == "Gələcək proqnoz"), 
+            aes(y = Proqnoz_Satis, color = "Model proqnozu"), linetype = "dashed", size = 1.2) +
+  
+  geom_point(data = subset(full_data, Tip == "Gələcək proqnoz"), 
+             aes(y = Proqnoz_Satis), color = "#e74c3c", size = 2.5) +
+  
+  geom_text(data = subset(full_data, Tip == "Gələcək proqnoz"), 
+            aes(y = Proqnoz_Satis, label = paste0(round(Proqnoz_Satis/1000, 0), "K")), angle = 90,
+            vjust = -1.5, size = 3, fontface = "bold", color = "#c0392b") +
+  
+  scale_y_continuous(labels = label_number(suffix = " ₼", big.mark = ",")) +
+  scale_x_date(date_labels = "%d %b", date_breaks = "3 days") +
+  scale_color_manual(values = c("Faktiki satış" = "#2c3e50", "Model proqnozu" = "#e74c3c")) +
+  
+  labs(title = "15 GÜNLÜK SATIŞ PROQNOZU VƏ GƏLİR POTENSİALİ ANALİZİ",
+    subtitle = paste0("Model dəqiqliyi (R²): ", round(r_sq, 1), 
+                      " | Doğruluq: %", dogruluq_faizi,
+                      "\nNövbəti 15 günlük gözlənilən toplam gəlir: ", 
+                      format(round(toplam_gelir_15_gun, 0), big.mark = ","), " AZN"),
+    x = "Tarix", y = "Günlük gəlir", color = "",
+    caption = paste0("Qeyd: İlk 7 gün və 28-30 may tarixləri texniki anomaliyalar səbəbindən proqnoz modelindən çıxarılmışdır")) +
+  
+  theme_minimal(base_size = 13) +
+  theme(legend.position = "bottom",
+    plot.title = element_text(face = "bold", size = 18, color = "#2c3e50"),
+    plot.subtitle = element_text(size = 13, color = "#2980b9", face = "bold", lineheight = 1.2),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    plot.caption = element_text(hjust = 0, face = "italic", color = "grey10", size = 10))
+```
+
+**ŞƏRH:** Bu qrafik və proqnoz modeli, keçmiş satış məlumatlarına əsaslanaraq növbəti 15 gün üçün gözlənilən gəliri təxmin edir. Modelin R² dəyəri **`r round(r_sq, 2)`** olaraq hesablanmışdır ki, bu da modelin faktiki satış məlumatlarının **`r round(r_sq * 100, 1)`%**-ni açıqlaya bildiyini göstərir. MAPE göstəricisi isə modelin orta proqnoz səhvini ölçərək **`r round(mape * 100, 1)`%**-lik bir səhv nisbətini ortaya qoyur; bu da modelin təxminən **`r dogruluq_faizi`%** dəqiqliklə gəliri proqnozlaşdırdığını göstərir. Növbəti 15 gün üçün gözlənilən toplam gəlirin **`r format(round(toplam_gelir_15_gun, 0), big.mark = ",")` AZN** olduğu proqnozlaşdırılır. Qrafikdə faktiki satışlar tünd mavi xəttlə, model proqnozu isə qırmızı nöqtələr və kəsikli xəttlə göstərilmişdir. İlk 7 gün və Mayın 28-30 tarixləri texniki anomaliyalar səbəbindən modelə daxil edilməmişdir ki, bu da proqnozun etibarlılığını artırır.
+
+
+##Fərziyyələr
+
+### Fərziyyə 1: Qiymət Seqmentasiyası 
+
+```{r ferziyye1, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(data.table)
+library(DT)
+dt_clean <- fp_final[rec_date != "2024-04-19" & 
+                    !(rec_date >= "2024-05-27" & rec_date <= "2024-05-30")]
+dt_clean[, Qiymet_Qrupu := cut(unit_price, 
+                               breaks = c(0, 5, 100, Inf), 
+                               labels = c("Aşağı Seqment (0-5 AZN)", 
+                                          "Orta Seqment (5-100 AZN)", 
+                                          "Yüksək Seqment (100+ AZN)"))]
+f1 <- dt_clean[, .(Satis_Sayi = sum(as.numeric(qnt), na.rm = TRUE), 
+                   Gelir = sum(as.numeric(revenue), na.rm = TRUE)), 
+               by = Qiymet_Qrupu][order(Qiymet_Qrupu)]
+
+f1[, `:=` (Satis_Payi = round(Satis_Sayi / sum(Satis_Sayi) * 100, 1), 
+           Gelir_Payi = round(Gelir / sum(Gelir) * 100, 1))]
+
+son_cedvel <- f1[, .(`Qiymət Seqmenti` = Qiymet_Qrupu, 
+                     `Satış Həcmi (%)` = Satis_Payi, 
+                     `Gəlir Payı (%)` = Gelir_Payi)]
+
+datatable(son_cedvel, options = list(dom = 't', paging = FALSE), rownames = FALSE)
+```
+
+**Fərziyyə:** Biznes modelimiz 0-5 AZN-lik 'Maqnit' seqmenti vasitəsilə kritik müştəri kütləsini (87.4%) ekosistemə daxil edir; lakin gəlir səmərəliliyinin mərkəzi cəmi 0.2% tranzaksiya payı ilə dövriyyənin 20.5%-ni formalaşdıran yüksək dəyərli 'Mühərrik' seqmentidir.
+
+**İzahı:** Aşağı qiymətli məhsullar portfelimizdə mənfəət mərkəzi deyil, mağaza daxilində canlılığı və dövriyyəni təmin edən əsas strateji trafik sütunudur. Yüksək seqment isə inanılmaz bir maliyyə səmərəliliyi nümayiş etdirir; cəmi bir neçə premium satışın (0.2%) gətirdiyi gəlir, on minlərlə xırda satışın maliyyə yükünü asanlıqla tarazlayır. Bu balanslaşdırılmış model göstərir ki, kütləvi müştəri bazasını yuxarı seqmentlərə (Upsell) yönləndirmək üçün atılacaq cüzi bir strateji addım, gəlirdə multiplikativ artım potensialına malikdir.
+
+### Fərziyyə 2: Qiymət Seqmentasiyası 
+
+```{r ferziyye2, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(data.table)
+library(DT)
+f2 <- dt_clean[, .(Satis_Sayi = sum(qnt, na.rm = TRUE), 
+                   Gelir = sum(revenue, na.rm = TRUE)), 
+               by = category][order(-Gelir)]
+f2[, `:=` (Satis_Payi = round(Satis_Sayi / sum(Satis_Sayi) * 100, 2), 
+           Gelir_Payi = round(Gelir / sum(Gelir) * 100, 2))]
+f2[, Effektivlik_Indeksi := round(Gelir_Payi / Satis_Payi, 2)]
+son_cedvel_f2 <- f2[, .(`Kateqoriya` = category, 
+                        `Satış Həcmi (%)` = Satis_Payi, 
+                        `Gəlir Payı (%)` = Gelir_Payi,
+                        `Səmərəlilik İndeksi` = Effektivlik_Indeksi)]
+datatable(son_cedvel_f2, options = list(pageLength = 10, dom = 'tip'), rownames = FALSE)
+```
+
+**Fərziyyə:** Portfelimizdə gəlirin 70%-i 'Market' seqmentində cəmləşərək yüksək asılılıq yaratsa da, 'Hobbi' və 'Moda' kimi niş kateqoriyalar əməliyyat vahidi başına 3 dəfə daha çox gəlir yaratmaqla ən yüksək səmərəlilik və inkişaf potensialına malikdir.
+
+**İzahı:** "Şəbəkə Supermarketlər" kateqoriyası ən yüksək müştəri trafikini (43.83%) təmin etsə də, aşağı səmərəlilik indeksi (0.86) buradakı satışların əsasən aşağı marjalı, təməl ehtiyac məhsullarından ibarət olduğunu göstərir. Maraqlıdır ki, "Yerli/Kiçik Marketlər" həm yüksək həcm (27.39%), həm də yüksək səmərəlilik (1.17) göstərərək biznesin ən sağlam sütunu hesab olunur. "Hobbi" və "Geyim" kateqoriyaları isə cəmi 1.5% satış həcmi ilə dövriyyənin təxminən 5%-ni təmin edərək ən yüksək gəlir sıxlığına (index > 3) malikdirlər; bu, market müştərilərini bu "niş" kateqoriyalara yönləndirməklə (cross-sell) ümumi mənfəətliliyi kəskin artırmaq imkanını sübut edir.
+
+### Fərziyyə 3: Məhsul formatları üzrə səmərəlilik analizi
+
+```{r ferziyye3, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(data.table)
+library(DT)
+if(!exists("dt_clean")) {
+  exclude_dates <- as.Date(c("2024-04-19", "2024-05-27", "2024-05-28", "2024-05-29", "2024-05-30"))
+  dt_clean <- as.data.table(fp_final)[!rec_date %in% exclude_dates]}
+f3 <- dt_clean[, .(Satis_Sayi = sum(qnt, na.rm = TRUE), 
+                   Gelir = sum(revenue, na.rm = TRUE)), 
+               by = unit_grp]
+f3[, `:=` (Satis_Payi = round(Satis_Sayi / sum(Satis_Sayi) * 100, 2), 
+           Gelir_Payi = round(Gelir / sum(Gelir) * 100, 2))]
+f3[, Semerelilik_Indeksi := round(Gelir_Payi / Satis_Payi, 2)]
+setorder(f3, -Gelir_Payi) 
+
+son_cedvel_f3 <- f3[, .(`Məhsul Formatı` = unit_grp, 
+                        `Satış Həcmi (%)` = Satis_Payi, 
+                        `Gəlir Payı (%)` = Gelir_Payi, 
+                        `Səmərəlilik İndeksi` = Semerelilik_Indeksi)]
+datatable(son_cedvel_f3, options = list(dom = 't'), rownames = FALSE)
+```
+
+**Fərziyyə:** Biznes modelimiz sadəcə fiziki pərakəndə satış deyil; portfelimiz loqistik xərci yüksək olan 'Çəki' məhsulları ilə yüksək səmərəlilik göstərən 'Maliyyə/Xidmət' əməliyyatlarının hibrid sintezidir.
+
+**İzahı:** Analiz göstərir ki, "Çəki (Kq)" formatlı məhsullar mağazaya ən çox müştəri cəlb edən "təməl ehtiyac" qrupudur, lakin onların loqistik və anbar xərcləri (fire, çəki itkisi) gəlir səmərəliliyini aşağı salır. "Xidmət / Maliyyə" qrupu isə əksinə, heç bir fiziki mal saxlama riski daşımadan dövriyyənin əhəmiyyətli hissəsini təmin edərək portfelin ən səmərəli mənfəət mərkəzi rolunu oynayır. Bu balanslaşdırılmış model sübut edir ki, şirkətin gələcək maliyyə dayanıqlığı fiziki məhsullarla yanaşı, rəqəmsal və maliyyə xidmətlərinin satış payının artırılmasından dərindən asılıdır.
+
+### Fərziyyə 4: Həftənin günləri üzrə satış səmərəliliyi analizi
+
+```{r ferziyye4, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+library(data.table)
+library(DT)
+gunlerin_sirasi <- c("Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə", "Bazar")
+f4 <- dt_clean[, .(Satis_Sayi = sum(qnt, na.rm = TRUE), 
+                   Gelir = sum(revenue, na.rm = TRUE)), 
+               by = weekday_name]
+f4[, Satis_Payi := round(Satis_Sayi / sum(Satis_Sayi) * 100, 1)]
+f4[, Gelir_Payi := round(Gelir / sum(Gelir) * 100, 1)]
+f4[, Gunluk_Semerelilik := round(Gelir_Payi / Satis_Payi, 2)]
+f4[, weekday_name := factor(weekday_name, levels = gunlerin_sirasi)]
+setorder(f4, weekday_name)
+
+son_cedvel_f4 <- f4[, .(`Həftənin Günü` = weekday_name, 
+                        `Satış Həcmi (%)` = Satis_Payi, 
+                        `Gəlir Payı (%)` = Gelir_Payi, 
+                        `Səmərəlilik İndeksi` = Gunluk_Semerelilik)]
+
+datatable(son_cedvel_f4, options = list(dom = 't', paging = FALSE), rownames = FALSE)
+```
+
+**Fərziyyə:** Həftəlik satış dövrü 'Cümə Piki' üzərində qurulub; belə ki, həftəiçi günlər kiçik və sürətli alış-verişlərlə xarakterizə olunduğu halda, Cümə günü müştərilərin kütləvi tədarük nöqtəsinə çevrilərək maksimum gəlir sıxlığı yaradır.
+
+**İzahı:** Həftəlik dinamika göstərir ki, gəlirimizin təxminən 25-30%-i tək bir günün (Cümə) payına düşür ki, bu da həmin gün üçün xüsusi logistik və personal hazırlığının vacibliyini sübut edir. Şənbə və Bazar günləri satış həcmi yüksək qalsa da, səmərəlilik indeksinin həftəiçi günlərlə müqayisədə fərqlənməsi müştərilərin həftəsonu daha çox aşağı marjalı "ailə səbəti" məhsullarına meyl etdiyini göstərir. Bu ritm bizə imkan verir ki, reklam büdcəsini və kütləvi endirim aksiyalarını həftənin passiv günlərindən (məsələn, Çərşənbə) məhz bu aktiv alış-veriş günlərinə doğru strateji şəkildə sürüşdürək.
+
+
+# **XÜLASƏ**
+
+`r format(min(fp_final$rec_date, na.rm = T), "%d %B")` – `r format(max(fp_final$rec_date, na.rm = T), "%d %B")` tarixlərini əhatə edən hesabat dövrü üzrə formalaşan **`r format(round(sum(fp_final$revenue, na.rm = T)/1e6, 1))` milyon AZN**-lik ümumi gəlirin dinamikası aprel ayında kəskin konsentrasiya göstərməklə may ayında satış intensivliyinin zəiflədiyini təsdiqləyir. Ümumi dövriyyənin təxminən yetmiş faizi ərzaq pərakəndəsi üzərində cəmləşsə də, bazarın daxili strukturunda **`r format(round(sum(fp_final[subcategory == "Kiçik Marketlər", revenue], na.rm = T)/1e6, 1))` milyon AZN** gəlir gətirən "Kiçik Marketlər" bölməsi mütləq liderdir. Səmərəlilik baxımından "Məişət və Elektronika" seqmenti çeşid başına düşən gəlir sıxlığına görə ən yüksək rentabelliyi təmin edir, aptek şəbəkələri isə **`r round(sum(fp_final[subcategory == "Aptek", revenue], na.rm = T)/1e6, 1)` milyon AZN** dövriyyə ilə portfelin dayanıqlığını qoruyan ən stabil maliyyə sütunu hesab olunur. 
+
+Bakı bazarı kəmiyyət liderliyini saxlasa da, regionlarda səhiyyə seqmentinin gəlir payının paytaxtdan təxminən **`r round(sum(fp_final[!region %like% "Bakı|Yasamal|Nərimanov|Binəqədi|Nizami|Sabunçu|Qəsəbələr" & category == "Səhiyyə və Tibb", revenue], na.rm = T) / sum(fp_final[region %like% "Bakı|Yasamal|Nərimanov|Binəqədi|Nizami|Sabunçu|Qəsəbələr" & category == "Səhiyyə və Tibb", revenue], na.rm = T), 1)` dəfə** çox olması biznesin coğrafi şaxələndirilməsi üçün əsas strateji artım nöqtəsidir. Müştəri bazasının **`r round(nrow(fp_final[unit_price <= 5]) / nrow(fp_final) * 100, 1)` faizini** təşkil edən aşağı qiymət seqmenti əsasən Banan və Şəkər tozu kimi təməl tələbat məhsulları vasitəsilə dükana cəlb olunur ki, bu kütləvi axının premium seqmentlərə yönləndirilməsi və çarpaz satış mexanizmlərinin tətbiqi gəlir potensialını artırmaq üçün zəruridir.
+
+Maliyyə modulu üzrə mənfəət göstəricilərinin **`r round(mean(is.na(fp_final$profit)) * 100, 1)` faiz** nisbətində çatışmazlığı real rentabelliyin ölçülməsində kritik informasiya boşluğu yaradır və strateji qərarverməni çətinləşdirir. Sistemdəki kəskin riyazi kənarlaşmalar, xüsusilə bahalı avadanlıqların **`r min(fp_final[unit_price > 0.5, unit_price], na.rm = T)` AZN**-lik simvolik qiymətlə qeydə alınması və həftəlik trenddəki "Cümə piki" real bazar tələbini deyil, texniki məlumat yığılması anomaliyalarını əks etdirir. Növbəti 15 gün üçün proqnozlaşdırılan **32 milyon AZN**-lik gəlir hədəfinə nail olmaq üçün cari satış tempinin stimullaşdırılması və "Data təmizliyi" prosesi mütləq şəkildə prioritetləşdirilməlidir. Yekun strateji yanaşma kütləvi pərakəndə həcmi ilə yüksək dəyərli seqmentlərin balansının qorunması vasitəsilə biznesin uzunmüddətli maliyyə dayanıqlığını təmin etməkdir.

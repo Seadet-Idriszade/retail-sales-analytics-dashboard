@@ -1,0 +1,529 @@
+---
+title: "Yekun Layihe"
+author: "Seadet Idriszade"
+date: "`r format(Sys.Date(), '%d - %b - %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    css: style.css
+---
+<script>
+   $(document).ready(function() {
+     $head = $('#header');
+     $head.prepend('<img src=\"https://www.aztu.edu.az/sub_site/assets/dist/img/logo-footerr.png\" style=\"float: right;width: 300px;\"/>')
+   });
+</script>
+  
+---
+> Setup
+
+```{r setup, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+
+library(ggplot2)
+library(lubridate)
+library(data.table)
+library(dplyr)
+library(plotly)
+library(readxl)
+library(xlsx)
+library(kableExtra)
+library(readr)
+library(DT)
+library(RMariaDB)
+library(DBI)
+library(stringi)
+library(stringr)
+
+fp_map_clean = readRDS("C:/Users/USER/Desktop/R/fp_map.rds")
+```
+
+```{r fp_map_cleaning, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+
+## a-z sira ile product adlarina bax ####
+
+product_summary = fp_map_clean[, .N, by = .(product)][order(product)]
+
+## fp_map product cleaning ####
+
+# 1. Cədvəli hazırlayırıq
+setDT(fp_map_clean)
+
+# 2. Bütün vahidləri və adları təmizləyirik
+fp_map_clean[, product := {
+  
+  # A) Azərbaycan hərfləri tənzimləməsi ilə kiçik hərfə çevirmə
+  res = stri_replace_all_fixed(product, "İ", "i")
+  res = stri_replace_all_fixed(res, "I", "ı")
+  res = stri_trans_tolower(res)
+  
+  # B) BÜTÜN ÇƏKİ VƏ ÖLÇÜ VAHİDLƏRİNİN STANDARTLAŞDIRILMASI
+  # \\b istifadə edirik ki, başqa sözlərin daxilindəki hərfləri dəyişməsin
+  
+  # Çəki (Weight)
+  res = stri_replace_all_regex(res, "\\bkg\\b|\\bkgr\\b|\\bkilogram\\b", "kq")
+  res = stri_replace_all_regex(res, "\\bgr\\b|\\bqr\\b|\\bg\\b|\\bgram\\b", "q")
+  res = stri_replace_all_regex(res, "\\bmg\\b", "mq")
+  
+  # Həcm (Volume)
+  res = stri_replace_all_regex(res, "\\blt\\b|\\bltr\\b|\\bliter\\b", "l")
+  res = stri_replace_all_regex(res, "\\bml\\b|\\bmlt\\b", "ml")
+  res = stri_replace_all_regex(res, "\\bcl\\b", "cl")
+  
+  # Say və Ölçü (Count & Size)
+  res = stri_replace_all_regex(res, "\\beded\\b|\\bededi\\b|\\bed\\b", "ed")
+  res = stri_replace_all_regex(res, "\\bcm\\b", "sm")
+  res = stri_replace_all_regex(res, "\\bmm\\b", "mm")
+  res = stri_replace_all_regex(res, "\\bmetr\\b|\\bmt\\b", "m")
+  
+  # Vahidlər (Bitişik olanları da tutur: 300gr -> 300 q)
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(kg|kgr|kilogram)\\b", "$1 kq")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(gr|qr|g|gram)\\b", "$1 q")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(mg)\\b", "$1 mq")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(lt|ltr|liter|l)\\b", "$1 l")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(ml|mlt)\\b", "$1 ml")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(eded|ededi|ed)\\b", "$1 ed")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(cm)\\b", "$1 sm")
+  
+  # C) SÖZ DÜZƏLİŞLƏRİ (Daha əvvəl qeyd etdikləriniz)
+  res = stri_replace_all_regex(res, "\\bldman\\b", "idman")
+  res = stri_replace_all_regex(res, "\\bcorek\\b|\\bcorekci\\b", "çörək")
+  res = stri_replace_all_regex(res, "\\bsuse\\b", "şüşə")
+  res = stri_replace_all_regex(res, "\\bcicek\\b", "çiçək")
+  res = stri_replace_all_regex(res, "\\bsampun\\b|\\bshampun\\b", "şampun")
+  res = stri_replace_all_regex(res, "\\byag\\b|\\byagi\\b", "yağ")
+  res = stri_replace_all_regex(res, "\\bhediyye\\b|\\bhediyyeli\\b", "hədiyyə")
+  res = stri_replace_all_regex(res, "\\bpendiri\\b", "pendir")
+  
+  # D) PUNKTUASİYA FİLTRİ
+  # Qorunur: a-z, rəqəmlər, əçğöüşı, boşluq, (), +, və rəqəm nöqtəsi (.)
+  res = stri_replace_all_regex(res, "[^a-z0-9əçğöüşı\\s()\\+\\.]", " ")
+  
+  # E) Təmizlik (Artıq boşluqlar)
+  res = stri_replace_all_regex(res, "\\s+", " ")
+  res = stri_trim_both(res)
+  
+  # F) YEKUN: BÜTÜN MƏTNİ BÖYÜK HƏRFƏ ÇEVİRİRİK (Azerbaijani locale)
+  stri_trans_toupper(res, locale = "az")
+}]
+
+# Yoxlamaq üçün ilk 100 unikal sətirə baxaq
+#unique_products <- stri_sort(unique(fp_map_clean$product), locale = "az")
+# View(unique_products)
+
+## elave product cleaningi ####
+
+
+# 1. Cədvəlin data.table formatında olduğundan əmin oluruq
+setDT(fp_map_clean)
+
+# 2. Product sütununda kütləvi təmizləmə
+fp_map_clean[, product := {
+  
+  # A) Azərbaycan hərflərini qorumaq üçün normalizasiya və kiçik hərfə çevirmə
+  res = stri_replace_all_fixed(product, "İ", "i")
+  res = stri_replace_all_fixed(res, "I", "ı")
+  res = stri_trans_tolower(res)
+  
+  # B) SÖZ DÜZƏLİŞLƏRİ (Siyahıdakı spesifik səhvlər)
+  res = stri_replace_all_regex(res, "\\bldman\\b", "idman")
+  res = stri_replace_all_regex(res, "\\bcorek\\b|\\bcorekci\\b", "çörək")
+  res = stri_replace_all_regex(res, "\\bsuse\\b", "şüşə")
+  res = stri_replace_all_regex(res, "\\bcicek\\b|\\bcicekli\\b", "çiçək")
+  res = stri_replace_all_regex(res, "\\byag\\b|\\byagi\\b", "yağ")
+  res = stri_replace_all_regex(res, "\\bsebet\\b|\\bsebeti\\b", "səbət")
+  res = stri_replace_all_regex(res, "\\bhediyye\\b|\\bhediyyeli\\b", "hədiyyə")
+  res = stri_replace_all_regex(res, "\\bpendeir\\b|\\bpendiri\\b", "pendir")
+  res = stri_replace_all_regex(res, "\\bshampun\\b|\\bsampun\\b", "şampun")
+  
+  # C) ÇƏKİ VƏ ÖLÇÜ VAHİDLƏRİ (Həm bitişik, həm ayrı yazılanlar: 300gr, 1.5lt və s.)
+  # ($1 rəqəmi qoruyur, yanındakı vahidi standartlaşdırır)
+  
+  # Çəki: kg, kgr, kilogram, gr, qr, g -> kq, q
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(kg|kgr|kilogram)\\b", "$1 kq")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(gr|qr|g|gram)\\b", "$1 q")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(mg)\\b", "$1 mq")
+  
+  # Həcm: lt, ltr, liter, ml, mlt -> l, ml
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(lt|ltr|liter|l)\\b", "$1 l")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(ml|mlt)\\b", "$1 ml")
+  
+  # Say və Ölçü: eded, ed, sm, mm, mt -> ed, sm, mm, m
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(eded|ededi|ed)\\b", "$1 ed")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(cm|sm)\\b", "$1 sm")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(mm)\\b", "$1 mm")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(mt|metr)\\b", "$1 m")
+  
+  # D) PUNKTUASİYA (İstədiyiniz kimi: mötərizələr, hərflər, rəqəmlər, nöqtə və "+" QALSIN)
+  # Qalan bütün simvollar (tire, vergül, ulduz və s.) boşluqla əvəz olunur
+  res = stri_replace_all_regex(res, "[^a-z0-9əçğöüşı\\s()\\+\\.]", " ")
+  
+  # E) ARTIQ BOŞLUQLARIN TƏMİZLƏNMƏSİ
+  res = stri_replace_all_regex(res, "\\s+", " ")
+  res = stri_trim_both(res)
+  
+  # F) YEKUN: AZƏRBAYCAN LOKALI İLE BÖYÜK HƏRFLƏRƏ ÇEVİRMƏ
+  stri_trans_toupper(res, locale = "az")
+}]
+
+## elave cleaning ####
+
+```
+```{r fp_rec_cleaning, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+
+## pos cleaning ####
+fp_receipts = readRDS("C:/Users/USER/Desktop/R/fp_receipts.rds")
+# 1. Orijinal datanı qorumaq üçün kopiya yaradırıq
+fp_rec_clean = copy(fp_receipts) 
+setDT(fp_rec_clean)
+
+# 2. Təmizləmə prosesi
+fp_rec_clean[, pos := {
+  # A) Tipik hərf səhvlərini hələ kiçiltməmişdən düzəldirik
+  # 'l' (balaca L) hərfinin 'i' əvəzinə yazılması: ldman -> idman
+  res = stri_replace_all_regex(pos, "\\bldman\\b", "idman")
+  res = stri_replace_all_regex(pos, "\\bIdman\\b", "idman")
+  res = stri_replace_all_regex(pos, "\\bıdman\\b", "idman")
+  res = stri_replace_all_regex(pos, "\\bIdman\\b", "idman")
+  # B) Böyük-kiçik hərf normalizasiyası
+  res = stri_replace_all_fixed(res, "İ", "i")
+  res = stri_replace_all_fixed(res, "I", "ı")
+  res = stri_trans_tolower(res)
+  
+  # C) "kıng" -> "king" (dotted 'i' olması üçün, sonda KİNG SMART görsənsin)
+  res = stri_replace_all_fixed(res, "kıng", "king")
+  
+  # D) Sual işarəsini 'ə' edirik
+  res = stri_replace_all_regex(res, "\\?", "ə")
+  
+  # E) Market və Mağaza standartlaşdırması
+  res = stri_replace_all_regex(res, "super[ -]?market|supermarkeet", "supermarket")
+  res = stri_replace_all_regex(res, "\\bmarkeet\\b", "market")
+  res = stri_replace_all_regex(res, "ma[gğ]aza(si|sı|i)", "mağazası")
+  res = stri_replace_all_regex(res, "\\bma[gğ]aza\\b", "mağaza")
+  
+  # F) Digər sözlər
+  res = stri_replace_all_regex(res, "ticaret|ticarət", "ticarət")
+  res = stri_replace_all_regex(res, "subicare|subicarə", "subicarə")
+  
+  # G) Punktuasiyaların silinməsi və Çoxlu boşluqların təmizlənməsi
+  # Şəkildəki "KING SMART    SUPER MARKET" arasındakı artıq boşluqları bir boşluğa endirir
+  res = stri_replace_all_regex(res, "[[:punct:]]", " ")
+  res = stri_replace_all_regex(res, "\\s+", " ")
+  res = stri_trim_both(res)
+  
+  # H) Yekun böyütmə (Azərbaycan lokalı ilə: i->İ, ı->I)
+  stri_trans_toupper(res, locale = "az")
+}]
+
+
+## rec_id cleaning ####
+
+# fp_rec_clean üzərində rec_id sütununu yaradırıq
+
+# 1. Obyekti mütləq data.table formatına çeviririk (bu vacibdir!)
+setDT(fp_rec_clean)
+
+# 2. Sütunu yaradırıq/dəyişirik
+fp_rec_clean[, rec_id := {
+  
+  # POS artıq təmizlənib deyə birbaşa istifadə edirik
+  # "AL MARKET" üçün "AL", digərləri üçün ilk 3 hərf
+  # (stri_detect_fixed böyük-kiçik hərflərə qarşı həssasdır, POS böyük hərfdir deyə "AL MARKET" yazırıq)
+  prefix = fifelse(stri_detect_fixed(pos, "AL MARKET"), 
+                    "AL", 
+                    stri_sub(pos, 1, 3))
+  
+  # Punktuasiyaları prefixdən silirik (məsələn əgər "." və ya "-" qalıbsa)
+  prefix = stri_replace_all_regex(prefix, "[[:punct:]\\s]", "")
+  
+  # Prefix-i böyük hərfə tamamlamaq (tövsiyə olunur)
+  prefix = stri_trans_toupper(prefix, locale = "az")
+  
+  # 1-dən sətir sayına qədər ardıcıl rəqəmlərlə birləşdiririk
+  paste0(prefix, "_", seq_len(.N))
+}]
+
+# 3. Nəticəni yoxlamaq üçün (Ekrana mütləq çap edin)
+print(head(fp_rec_clean[, .(pos, rec_id)], 20))
+
+
+## product_name cleaningi ####
+
+# 1. Data.table formatını təmin edirik
+setDT(fp_rec_clean)
+
+# 2. Məhsul adlarının (product_name) əsaslı təmizlənməsi
+fp_rec_clean[, product_name := {
+  
+  # A) Öncə Azərbaycan hərflərini qoruyaraq kiçik hərflərə çeviririk
+  res = stri_replace_all_fixed(product_name, "İ", "i")
+  res = stri_replace_all_fixed(res, "I", "ı")
+  res = stri_trans_tolower(res)
+  
+  # B) Çəki və ölçü vahidlərinin standartlaşdırılması (Units)
+  # \\b istifadə edirik ki, məsələn "balıq" sözündəki "q" hərfini dəyişməsin
+  res = stri_replace_all_regex(res, "\\bkg\\b", "kq")
+  res = stri_replace_all_regex(res, "\\blt\\b|\\bltr\\b", "l")
+  res = stri_replace_all_regex(res, "\\bgr\\b", "q")
+  
+  # Çəki (Weight)
+  res = stri_replace_all_regex(res, "\\bkg\\b|\\bkgr\\b|\\bkilogram\\b", "kq")
+  res = stri_replace_all_regex(res, "\\bgr\\b|\\bqr\\b|\\bg\\b|\\bgram\\b", "q")
+  res = stri_replace_all_regex(res, "\\bmg\\b", "mq")
+  
+  # Həcm (Volume)
+  res = stri_replace_all_regex(res, "\\blt\\b|\\bltr\\b|\\bliter\\b", "l")
+  res = stri_replace_all_regex(res, "\\bml\\b|\\bmlt\\b", "ml")
+  res = stri_replace_all_regex(res, "\\bcl\\b", "cl")
+  
+  # Say və Ölçü (Count & Size)
+  res = stri_replace_all_regex(res, "\\beded\\b|\\bededi\\b|\\bed\\b", "ed")
+  res = stri_replace_all_regex(res, "\\bcm\\b", "sm")
+  res = stri_replace_all_regex(res, "\\bmm\\b", "mm")
+  res = stri_replace_all_regex(res, "\\bmetr\\b|\\bmt\\b", "m")
+  
+  # Vahidlər (Bitişik olanları da tutur: 300gr -> 300 q)
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(kg|kgr|kilogram)\\b", "$1 kq")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(gr|qr|g|gram)\\b", "$1 q")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(mg)\\b", "$1 mq")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(lt|ltr|liter|l)\\b", "$1 l")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(ml|mlt)\\b", "$1 ml")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(eded|ededi|ed)\\b", "$1 ed")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(cm)\\b", "$1 sm")
+  
+  # C) Tipik hərf və söz düzəlişləri
+  res = stri_replace_all_regex(res, "\\bldman\\b", "idman")
+  res = stri_replace_all_regex(res, "\\bcorek\\b", "çörək")
+  res = stri_replace_all_regex(res, "\\bsuse\\b", "şüşə")
+  res = stri_replace_all_regex(res, "\\bsise\\b", "şüşə")
+  res = stri_replace_all_regex(res, "\\bcicek\\b", "çiçək")
+  res = stri_replace_all_regex(res, "\\bsuni\\b", "süni")
+  res = stri_replace_all_regex(res, "\\byag\\b", "yağ")
+  res = stri_replace_all_regex(res, "\\bsebet\\b", "səbət")
+  res = stri_replace_all_regex(res, "\\bpendir\\b", "pendir")
+  
+  # D) PUNKTUASİYA (Mötərizələr, rəqəmlər, hərflər və "+" qalsın, qalan hər şey silinsin)
+  # Bu hissə (grey), (11L) kimi mötərizəli ifadələri qoruyur
+  res = stri_replace_all_regex(res, "[^a-z0-9əçğöüşı\\s()\\+]", " ")
+  
+  # E) Artıq boşluqları və kənarları təmizləyirik
+  res = stri_replace_all_regex(res, "\\s+", " ")
+  res = stri_trim_both(res)
+  
+  # F) YEKUN: Azərbaycan lokalı ilə BÖYÜK HƏRFLƏRƏ çeviririk
+  # Bu, blokun sonuncu sətri olduğu üçün product_name-ə məhz bu nəticə mənimsədiləcək
+  stri_trans_toupper(res, locale = "az")
+}]
+
+
+library(stringi)
+
+fp_rec_clean[, product_name := stri_trans_toupper(product_name, locale = "az")]
+
+# Yoxlamaq üçün unikal siyahıya baxaq
+unique_products <- stri_sort(unique(fp_rec_clean$product_name), locale = "az")
+View(head(unique_products, 200))
+
+## revenue ,period, elave etmek ####
+
+library(data.table)
+
+# 1. Datatabel formatına çevrilməni təmin edirik
+setDT(fp_rec_clean)
+
+# 2. Sütunların yaradılması (period və revenue)
+fp_rec_clean[, `:=`(
+  # Period: Tarixi YYYYMM formatına salıb rəqəmə çeviririk
+  period = as.numeric(format(rec_date, "%Y%m")),
+  
+  # Revenue: Sayı qiymətə vururuq
+  revenue = qnt * unit_price
+)]
+
+
+## elave product_name cleaningi ####
+
+fp_rec_clean[, product_name := {
+  
+  # A) Azərbaycan hərflərini qorumaq üçün normalizasiya və kiçik hərfə çevirmə
+  res = stri_replace_all_fixed(product_name, "İ", "i")
+  res = stri_replace_all_fixed(res, "I", "ı")
+  res = stri_trans_tolower(res)
+  
+  # B) SÖZ DÜZƏLİŞLƏRİ (Siyahıdakı spesifik səhvlər)
+  res = stri_replace_all_regex(res, "\\bldman\\b", "idman")
+  res = stri_replace_all_regex(res, "\\bcorek\\b|\\bcorekci\\b", "çörək")
+  res = stri_replace_all_regex(res, "\\bsuse\\b", "şüşə")
+  res = stri_replace_all_regex(res, "\\bcicek\\b|\\bcicekli\\b", "çiçək")
+  res = stri_replace_all_regex(res, "\\byag\\b|\\byagi\\b", "yağ")
+  res = stri_replace_all_regex(res, "\\bsebet\\b|\\bsebeti\\b", "səbət")
+  res = stri_replace_all_regex(res, "\\bhediyye\\b|\\bhediyyeli\\b", "hədiyyə")
+  res = stri_replace_all_regex(res, "\\bpendeir\\b|\\bpendiri\\b", "pendir")
+  res = stri_replace_all_regex(res, "\\bshampun\\b|\\bsampun\\b", "şampun")
+  
+  # C) ÇƏKİ VƏ ÖLÇÜ VAHİDLƏRİ (Həm bitişik, həm ayrı yazılanlar: 300gr, 1.5lt və s.)
+  # ($1 rəqəmi qoruyur, yanındakı vahidi standartlaşdırır)
+  
+  # Çəki: kg, kgr, kilogram, gr, qr, g -> kq, q
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(kg|kgr|kilogram)\\b", "$1 kq")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(gr|qr|g|gram)\\b", "$1 q")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(mg)\\b", "$1 mq")
+  
+  # Həcm: lt, ltr, liter, ml, mlt -> l, ml
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(lt|ltr|liter|l)\\b", "$1 l")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(ml|mlt)\\b", "$1 ml")
+  
+  # Say və Ölçü: eded, ed, sm, mm, mt -> ed, sm, mm, m
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(eded|ededi|ed)\\b", "$1 ed")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(cm|sm)\\b", "$1 sm")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(mm)\\b", "$1 mm")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(mt|metr)\\b", "$1 m")
+  
+  # D) PUNKTUASİYA (İstədiyiniz kimi: mötərizələr, hərflər, rəqəmlər, nöqtə və "+" QALSIN)
+  # Qalan bütün simvollar (tire, vergül, ulduz və s.) boşluqla əvəz olunur
+  res = stri_replace_all_regex(res, "[^a-z0-9əçğöüşı\\s()\\+\\.]", " ")
+  
+  # E) ARTIQ BOŞLUQLARIN TƏMİZLƏNMƏSİ
+  res = stri_replace_all_regex(res, "\\s+", " ")
+  res = stri_trim_both(res)
+  
+  # F) YEKUN: AZƏRBAYCAN LOKALI İLE BÖYÜK HƏRFLƏRƏ ÇEVİRMƏ
+  stri_trans_toupper(res, locale = "az")
+}]
+
+## elave cleaning ####
+
+
+
+```
+
+```{r fp_rec_cleaning, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+## saverds etmek ####
+
+saveRDS(fp_map_clean, "fp_map_clean.rds")
+saveRDS(fp_rec_clean, "fp_rec_clean.rds")
+saveRDS(fp_final, "fp_final.rds") 
+
+# 1. Hər iki cədvəlin data.table olduğuna əmin oluruq
+setDT(fp_rec_clean)
+setDT(fp_map_clean)
+
+fp_map_fixed = fp_map_clean %>%
+  group_by(product, period) %>%
+  summarise(
+    product_type = first(product_type),
+    profit_margin = mean(profit_margin, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+fp_final = fp_rec_clean %>%
+  left_join(
+    fp_map_fixed,
+    by = c("product_name" = "product",
+           "period" = "period")
+  )
+
+```
+
+```{r fp_rec_cleaning, include=TRUE, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE}
+# 3. NA olan product_type-ları doldururuq (Çox sürətli üsul)
+# Bu üsul yalnız NA olan sətirləri tapır və dəyişir, bütün sütunu yenidən yazmır
+fp_final[is.na(product_type), product_type := "QEYD OLUNMAYIB"]
+
+# Nəticəni yoxlayaq
+head(fp_final)
+
+## joinden sonraki cleaning ####
+
+library(data.table)
+library(stringi)
+
+# 1. Datatabel formatına keçid
+setDT(fp_map_clean)
+setDT(fp_rec_clean)
+
+# Təmizləmə funksiyasını optimallaşdırılmış şəkildə hazırlayırıq
+clean_logic = function(x) {
+  # İlk olaraq '?' və Azərbaycan hərflərini nizamlayıb kiçildirik
+  res = stri_replace_all_fixed(x, "?", "ə")
+  res = stri_replace_all_fixed(res, "İ", "i")
+  res = stri_replace_all_fixed(res, "I", "ı")
+  res = stri_trans_tolower(res)
+  
+  # Ölçü vahidlərini standartlaşdırırıq (Bitişik yazılanları da tutur)
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(kg|kgr|kilogram)\\b", "$1 kq")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(gr|qr|g|gram)\\b", "$1 q")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(lt|ltr|liter|l)\\b", "$1 l")
+  res = stri_replace_all_regex(res, "(\\d+(?:\\.\\d+)?)\\s*(ml|mlt)\\b", "$1 ml")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(eded|ededi|ed)\\b", "$1 ed")
+  res = stri_replace_all_regex(res, "(\\d+)\\s*(cm|sm)\\b", "$1 sm")
+  
+  # Sizin lüğət və Transliterasiya (sh->ş, ch->ç və s.)
+  res = stri_replace_all_regex(res, "\\bshampun\\b|\\bsampun\\b", "şampun")
+  res = stri_replace_all_regex(res, "\\bsh\\b", "ş")
+  res = stri_replace_all_regex(res, "\\bch\\b", "ç")
+  res = stri_replace_all_regex(res, "\\bduyu\\b", "düyü")
+  res = stri_replace_all_regex(res, "\\bsud\\b", "süd")
+  res = stri_replace_all_regex(res, "\\bsise\\b", "şüşə")
+  res = stri_replace_all_regex(res, "\\bcay\\b", "çay")
+  res = stri_replace_all_regex(res, "\\bsokolad\\b|\\bchokolad\\b", "şokolad")
+  res = stri_replace_all_regex(res, "\\bcorek\\b", "çörək")
+  res = stri_replace_all_regex(res, "\\bcoreyi\\b", "çörəyi")
+  res = stri_replace_all_regex(res, "\\btursusu\\b|\\btursu\\b", "turşusu")
+  res = stri_replace_all_regex(res, "\\bteze\\b", "təzə")
+  res = stri_replace_all_regex(res, "\\btoyuq\\b", "toyuq")
+  res = stri_replace_all_regex(res, "\\baciq\\b", "açıq")
+  res = stri_replace_all_regex(res, "\\balbali\\b", "albalı")
+  res = stri_replace_all_regex(res, "\\bsaftali\\b", "şaftalı")
+  res = stri_replace_all_regex(res, "\\bkesmik\\b", "kəsmik")
+  res = stri_replace_all_regex(res, "\\bpndr\\b", "pendir")
+  res = stri_replace_all_regex(res, "\\byag\\b|\\byagi\\b", "yağ")
+  res = stri_replace_all_regex(res, "\\bsire\\b|\\bsiresi\\b", "şirəsi")
+  res = stri_replace_all_regex(res, "\\bmeyve\\b", "meyvə")
+  res = stri_replace_all_regex(res, "\\bterevez\\b", "tərəvəz")
+  res = stri_replace_all_regex(res, "\\bhinduska\\b", "hinduşka")
+  res = stri_replace_all_regex(res, "\\bldman\\b", "idman")
+  
+  # Punktuasiya: (), +, . və rəqəmlər/hərflər qalsın, digərləri silinsin
+  res = stri_replace_all_regex(res, "[^a-z0-9əçğöüşı\\s()\\+\\.]", " ")
+  
+  # Boşluqları təmizləyirik
+  res = stri_trim_both(stri_replace_all_regex(res, "\\s+", " "))
+  
+  # YEKUN: Böyük hərflərə çeviririk
+  stri_trans_toupper(res, locale = "az")
+}
+
+# 2. Hər iki cədvələ tətbiq edirik (Sütunları birbaşa yeniləyir)
+fp_map_clean[, product := clean_logic(product)]
+fp_rec_clean[, product_name := clean_logic(product_name)]
+
+# Nəticəni yoxlayaq
+head(fp_map_clean$product, 10)
+head(fp_rec_clean$product_name, 10)
+
+saveRDS(fp_map_clean, "fp_map_clean.rds")
+saveRDS(fp_rec_clean, "fp_rec_clean.rds")
+saveRDS(fp_final, "fp_final.rds") 
+
+
+
+fp_final <- fp_final %>%
+  mutate(pos = toupper(pos)) %>% # Əvvəlcə hamısını böyük hərf edirik
+  mutate(pos = str_replace_all(pos, c(
+    "Ə" = "E",
+    "İ" = "I",
+    "Ş" = "S",
+    "Ç" = "C",
+    "Ğ" = "G",
+    "Ö" = "O",
+    "Ü" = "U"
+  ))) %>%
+  mutate(pos = str_squish(pos))
+
+library(readr)
+
+unikal_poslar <- data.frame(pos = unique(fp_final$pos))
+write_excel_csv(unikal_poslar, "unikal_poslar.csv")
+```
