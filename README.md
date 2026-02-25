@@ -28,3 +28,28 @@ This project presents an end-to-end data analytics pipeline performed on a massi
 ├── sales_analysis.Rmd        # Core descriptive and ML analysis
 ├── index.html                # Interative visual report (Rendered)
 └── README.md                 # Project documentation
+```
+## 🔍 Key Highlights
+
+### 🚀 High-Performance Data Engineering
+Processed a **221 MB RDS file** efficiently using `data.table` for memory optimization. Performed complex joins and transformations on 10 million rows without compromising performance.
+
+### 📈 Advanced Analytics
+- **Market Segmentation:** Identified revenue concentration across Network Supermarkets vs. Local Markets.
+- **Anomaly Detection:** Spotted critical pricing errors (1000x outliers) and system-driven data spikes (e.g., the "Friday Peak" anomaly).
+- **Forecasting:** Developed a Random Forest model to predict revenue for the next 15 days with an **R² > 0.8**.
+
+### 🌍 Regional Insights
+Analyzed sales distribution between the capital (Baku) and various regions, highlighting key growth opportunities in the healthcare/pharmacy sector within regional zones.
+
+---
+
+## 🔗 Live Report
+Explore the full interactive analysis here:
+👉 [**Interactive Analysis Report**](https://seadet-idriszade.github.io/retail-sales-analytics-dashboard/)
+
+---
+
+## 📧 Contact
+**Seadet Idriszade**  
+[LinkedIn](https://www.linkedin.com/in/seadet-idriszade/) | [GitHub](https://github.com/Seadet-Idriszade)
